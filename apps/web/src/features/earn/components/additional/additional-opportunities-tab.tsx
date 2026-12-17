@@ -4,9 +4,10 @@ import { Button } from "@workspace/ui/components/button"
 import { LoadingButton } from "@workspace/ui/components/loading-button"
 import { Stat } from "@workspace/ui/components/stat"
 import { useUserSO4Stats } from "../../hooks/use-earn-data"
-import { compoundRewards, vestEsSO4 } from "../../lib/earn"
+import { compoundRewards } from "../../lib/earn"
 import { formatToken } from "@/shared/lib/format"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
+import { VestingDialog } from "./VestingDialog"
 
 function SectionCard({
   title,
@@ -36,19 +37,8 @@ function SectionCard({
 export function AdditionalOpportunitiesTab() {
   const { data: so4Stats, isLoading } = useUserSO4Stats()
   const { address } = useWalletStore()
-  const [vestPending, setVestPending] = useState(false)
+  const [vestingOpen, setVestingOpen] = useState(false)
   const [compoundPending, setCompoundPending] = useState(false)
-
-  async function handleVest() {
-    if (!address) return
-    setVestPending(true)
-    try {
-      // TODO: open vesting modal with amount input + confirmation
-      await vestEsSO4(address, so4Stats.esSO4Balance)
-    } finally {
-      setVestPending(false)
-    }
-  }
 
   async function handleCompound() {
     if (!address) return
@@ -74,8 +64,8 @@ export function AdditionalOpportunitiesTab() {
             size="lg"
             variant="outline"
             className="h-8 text-xs"
-            disabled={vestPending || !hasEsSO4}
-            onClick={() => void handleVest()}
+            disabled={!hasEsSO4}
+            onClick={() => setVestingOpen(true)}
           >
             Vest now
           </LoadingButton>
@@ -92,6 +82,15 @@ export function AdditionalOpportunitiesTab() {
           <Stat label="Conversion rate" value="1 esSO4 → 1 SO4" size="md" />
         </div>
       </SectionCard>
+
+      {address && (
+        <VestingDialog
+          isOpen={vestingOpen}
+          onOpenChange={setVestingOpen}
+          account={address}
+          availableBalance={so4Stats.esSO4Balance}
+        />
+      )}
 
       {/* Multiplier Points */}
       <SectionCard
