@@ -7,6 +7,7 @@ import {
 
 import { LANDING_FAQS } from "./faq.generated"
 import { DOCS_URL } from "@/shared/lib/site-identity"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 const DOCS_ORIGIN = DOCS_URL
 
@@ -38,6 +39,7 @@ export function FaqSection() {
                   {item.answer}{" "}
                   <a
                     href={`${DOCS_ORIGIN}${item.href}`}
+                    {...externalLinkProps}
                     className="text-gmx-blue-400 underline-offset-4 hover:underline"
                   >
                     {item.linkLabel}

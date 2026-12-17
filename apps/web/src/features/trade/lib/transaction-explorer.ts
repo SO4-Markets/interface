@@ -2,6 +2,8 @@
  * Generates explorer links for transactions and provides recovery utilities
  */
 
+import { openExternalUrl } from "@/shared/lib/external-link"
+
 const STELLAR_EXPERT_BASE = "https://stellar.expert/explorer/public"
 
 export type ExplorerNetwork = "mainnet" | "testnet" | "public"
@@ -60,12 +62,12 @@ export function executeRecoveryAction(
       return callbacks.onCancel?.()
     case "view-explorer":
       if (context.txHash) {
-        window.open(getStellarExpertLink(context.txHash), "_blank")
+        openExternalUrl(getStellarExpertLink(context.txHash))
       }
       break
     case "view-account":
       if (context.account) {
-        window.open(getAccountExplorerLink(context.account), "_blank")
+        openExternalUrl(getAccountExplorerLink(context.account))
       }
       break
   }

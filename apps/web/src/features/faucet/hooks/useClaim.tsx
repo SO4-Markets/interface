@@ -9,6 +9,7 @@ import { sendAndPoll } from "@/lib/tx-builder"
 import { explorerTxUrl } from "@/app/config/network"
 import { queryKeys } from "@/shared/lib/query-keys"
 import { parseSorobanError } from "@/lib/contracts"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 function isClaimTooSoonError(error: unknown): boolean {
   const text = String(error).toLowerCase()
@@ -62,8 +63,7 @@ export function useClaim() {
           description: (
             <a
               href={explorerTxUrl(hash)}
-              target="_blank"
-              rel="noreferrer"
+              {...externalLinkProps}
               className="text-xs text-primary hover:underline"
             >
               View transaction →
@@ -118,8 +118,7 @@ export function useClaim() {
           description: (
             <a
               href={explorerTxUrl(hash)}
-              target="_blank"
-              rel="noreferrer"
+              {...externalLinkProps}
               className="text-xs text-primary hover:underline"
             >
               View transaction →

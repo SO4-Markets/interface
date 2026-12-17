@@ -102,7 +102,7 @@ function AddressDisplay({
     <a
       href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="text-primary underline-offset-4 hover:underline"
     >
       {textElement}
