@@ -177,4 +177,35 @@ describe("estimateLiquidationPrice", () => {
       ).toBeCloseTo(45_500, 2)
     })
   })
+
+  describe("contract-compatible collateral and fee debt", () => {
+    it("moves a long liquidation price for funding and borrowing debt", () => {
+      expect(
+        estimateLiquidationPrice({
+          entryPrice: 50_000,
+          collateralUsd: 5_000,
+          sizeUsd: 50_000,
+          isLong: true,
+          maintenanceMarginRateBps: 50,
+          fundingFeeDebtUsd: 100,
+          borrowingFeeDebtUsd: 50,
+          positionFeeDebtUsd: 25,
+        }),
+      ).toBeCloseTo(45_675, 2)
+    })
+
+    it("moves a short liquidation price for fee debt", () => {
+      expect(
+        estimateLiquidationPrice({
+          entryPrice: 50_000,
+          collateralUsd: 5_000,
+          sizeUsd: 50_000,
+          isLong: false,
+          maintenanceMarginRateBps: 50,
+          fundingFeeDebtUsd: 100,
+          borrowingFeeDebtUsd: 50,
+        }),
+      ).toBeCloseTo(54_600, 2)
+    })
+  })
 })

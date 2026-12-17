@@ -5,6 +5,9 @@ export type LiquidationParams = {
   isLong: boolean
   /** Default 50 = 0.5% */
   maintenanceMarginRateBps?: number
+  fundingFeeDebtUsd?: number
+  borrowingFeeDebtUsd?: number
+  positionFeeDebtUsd?: number
 }
 
 /**
@@ -20,15 +23,21 @@ export function estimateLiquidationPrice(params: LiquidationParams): number {
     sizeUsd,
     isLong,
     maintenanceMarginRateBps = 50,
+    fundingFeeDebtUsd = 0,
+    borrowingFeeDebtUsd = 0,
+    positionFeeDebtUsd = 0,
   } = params
 
   if (!entryPrice || !sizeUsd) return 0
 
   const maintenanceMargin = (sizeUsd * maintenanceMarginRateBps) / 10_000
-  const maxLoss = collateralUsd - maintenanceMargin
+  const feeDebtUsd =
+    Math.max(0, fundingFeeDebtUsd) +
+    Math.max(0, borrowingFeeDebtUsd) +
+    Math.max(0, positionFeeDebtUsd)
   const posTokens = sizeUsd / entryPrice
 
   return isLong
-    ? entryPrice - maxLoss / posTokens
-    : entryPrice + maxLoss / posTokens
+    ? entryPrice + (maintenanceMargin - collateralUsd + feeDebtUsd) / posTokens
+    : entryPrice + (collateralUsd - feeDebtUsd - maintenanceMargin) / posTokens
 }
