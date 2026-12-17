@@ -168,11 +168,12 @@ export async function depositGLV(account: string, vaultName: string, amountUsd: 
       `${entry.name} [${entry.displayPair}]` === vaultName,
   )
   if (!vault) throw new Error(`Unknown GLV vault: ${vaultName}`)
+  if (!vault.address) throw new Error(`${vault.name} [${vault.displayPair}] is not deployed yet.`)
 
   const depositAmount = toSorobanAmount(amountUsd, GLV_TOKEN_DECIMALS)
   return createGlvDeposit({
     account,
-    glvAddress: vault.id,
+    glvAddress: vault.address,
     depositAmount,
   })
 }
@@ -188,11 +189,12 @@ export async function withdrawGLV(account: string, vaultName: string, glvAmount:
       `${entry.name} [${entry.displayPair}]` === vaultName,
   )
   if (!vault) throw new Error(`Unknown GLV vault: ${vaultName}`)
+  if (!vault.address) throw new Error(`${vault.name} [${vault.displayPair}] is not deployed yet.`)
 
   const withdrawalAmount = toSorobanAmount(glvAmount, GLV_TOKEN_DECIMALS)
   return createGlvWithdrawal({
     account,
-    glvAddress: vault.id,
+    glvAddress: vault.address,
     withdrawalAmount,
   })
 }

@@ -13,6 +13,7 @@ import type {
   PoolBalanceSnapshot,
   Position,
   PositionChange,
+  RewardDistribution,
   TraderReferral,
   Withdrawal,
 } from "./types"
@@ -574,3 +575,99 @@ export function getAccountPositionChangesPagedDocument(
   }
 `)
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reward distribution history (issue 1113)
+//
+// Built from fragments for the same reason as the history documents above: an
+// unused `epoch` clause must not exist at all, or SubQuery compares against
+// null and returns nothing.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type PagedRewardDistributionsVariables = {
+  account: string
+  first: number
+  offset: number
+  epoch?: number
+}
+
+export function getAccountRewardDistributionsPagedDocument(epoch?: number | null) {
+  const hasEpoch = typeof epoch === "number" && Number.isInteger(epoch)
+  const variables = hasEpoch
+    ? "$account: String!, $epoch: Int!, $first: Int!, $offset: Int!"
+    : "$account: String!, $first: Int!, $offset: Int!"
+  const filter = hasEpoch
+    ? "account: { equalTo: $account }, epoch: { equalTo: $epoch }"
+    : "account: { equalTo: $account }"
+
+  return gql<
+    { rewardDistributions: { nodes: Array<RewardDistribution> } },
+    PagedRewardDistributionsVariables
+  >(`
+    query GetAccountRewardDistributionsPaged(${variables}) {
+      rewardDistributions(
+        filter: { ${filter} }
+        orderBy: [EPOCH_DESC, ID_DESC]
+        first: $first
+        offset: $offset
+      ) {
+        nodes {
+          id
+          account
+          epoch
+          amount
+          amountUsd
+          status
+          ledger
+          timestamp
+          transactionHash
+          token { address symbol decimals }
+        }
+      }
+    }
+  `)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Market fee activity for GM pool performance (issue 1114)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type MarketFeeActivityNode = Pick<
+  PositionChange,
+  "id" | "borrowingFeeUsd" | "positionFeeAmount" | "timestamp"
+> & {
+  position: { collateralToken: { symbol: string | null; decimals: number | null } | null } | null
+}
+
+export type MarketFeeActivityVariables = {
+  marketKey: string
+  since: string
+  first: number
+  offset: number
+}
+
+/** Fee-bearing position changes in one market since a timestamp, oldest first. */
+export const GET_MARKET_FEE_ACTIVITY = gql<
+  { positionChanges: { nodes: Array<MarketFeeActivityNode> } },
+  MarketFeeActivityVariables
+>(`
+  query GetMarketFeeActivity($marketKey: String!, $since: Datetime!, $first: Int!, $offset: Int!) {
+    positionChanges(
+      filter: {
+        market: { key: { equalTo: $marketKey } }
+        timestamp: { greaterThanOrEqualTo: $since }
+      }
+      orderBy: [TIMESTAMP_ASC, ID_ASC]
+      first: $first
+      offset: $offset
+    ) {
+      nodes {
+        id
+        borrowingFeeUsd
+        positionFeeAmount
+        timestamp
+        position { collateralToken { symbol decimals } }
+      }
+    }
+  }
+`)
