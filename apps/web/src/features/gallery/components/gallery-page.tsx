@@ -680,14 +680,14 @@ export function GalleryPage() {
             <p className="mb-3 text-13 text-muted-foreground">With image</p>
             <div className="flex gap-4">
               <Avatar
-                src="https://api.dicebear.com/7.x/avataaars/svg?seed=user1"
-                alt="User avatar"
-                fallback="AB"
+                src="/logo192.png"
+                alt="SO4 product mark"
+                fallback="SO4"
               />
               <Avatar
-                src="https://api.dicebear.com/7.x/avataaars/svg?seed=user2"
-                alt="Another user"
-                fallback="CD"
+                src="/logo192.png"
+                alt="SO4 product mark"
+                fallback="SO4"
               />
             </div>
           </div>

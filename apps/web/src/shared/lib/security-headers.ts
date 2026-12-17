@@ -46,14 +46,13 @@ const BINANCE_WS_ORIGIN = "wss://stream.binance.com:9443"
 const PYTH_BENCHMARKS_ORIGIN = "https://benchmarks.pyth.network"
 
 /**
- * Remote image hosts. Token icons (jsdelivr), gallery avatar previews
- * (dicebear) and the Stellar Wallets Kit icon set (creit.tech + OneKey).
+ * Remote image hosts. Token icons (jsdelivr) and the Stellar Wallets Kit icon
+ * set (creit.tech + OneKey).
  * The kit's only network surface is these icons; wallet signing talks to
  * browser extensions over postMessage, not HTTP.
  */
 const IMAGE_ORIGINS = [
   "https://cdn.jsdelivr.net",
-  "https://api.dicebear.com",
   "https://stellar.creit.tech",
   "https://uni.onekey-asset.com",
 ] as const
