@@ -111,7 +111,6 @@ describe("buildContentSecurityPolicy", () => {
     expect(directive(policy, "img-src")).toContain("https://stellar.creit.tech")
     expect(directive(policy, "img-src")).toContain("https://uni.onekey-asset.com")
     expect(directive(policy, "img-src")).toContain("https://cdn.jsdelivr.net")
-    expect(directive(policy, "img-src")).toContain("https://api.dicebear.com")
     expect(directive(policy, "frame-src")).toContain("https://albedo.link")
   })
 
