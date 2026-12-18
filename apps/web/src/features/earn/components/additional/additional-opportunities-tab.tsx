@@ -1,5 +1,6 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "@tanstack/react-router"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@workspace/ui/components/button"
 import { LoadingButton } from "@workspace/ui/components/loading-button"
 import { Stat } from "@workspace/ui/components/stat"
@@ -7,6 +8,14 @@ import { useUserSO4Stats } from "../../hooks/use-earn-data"
 import { compoundRewards, vestEsSO4 } from "../../lib/earn"
 import { formatToken } from "@/shared/lib/format"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
+import { parseSorobanError } from "@/lib/contracts"
+import { queryKeys } from "@/shared/lib/query-keys"
+
+type CompoundFeedback = {
+  address: string
+  kind: "pending" | "success" | "error"
+  message: string
+}
 
 function SectionCard({
   title,
@@ -36,8 +45,21 @@ function SectionCard({
 export function AdditionalOpportunitiesTab() {
   const { data: so4Stats, isLoading } = useUserSO4Stats()
   const { address } = useWalletStore()
+  const queryClient = useQueryClient()
   const [vestPending, setVestPending] = useState(false)
   const [compoundPending, setCompoundPending] = useState(false)
+  const [compoundFeedback, setCompoundFeedback] = useState<CompoundFeedback | null>(null)
+
+  // Feedback belongs to the wallet that submitted the transaction; never
+  // carry it across a disconnect or account switch.
+  useEffect(() => {
+    setCompoundFeedback(null)
+  }, [address])
+
+  const hasEsSO4 = so4Stats.esSO4Balance > 0
+  const hasMultiplierPoints = so4Stats.multiplierPoints > 0
+  const visibleCompoundFeedback =
+    compoundFeedback && compoundFeedback.address === address ? compoundFeedback : null
 
   async function handleVest() {
     if (!address) return
@@ -51,17 +73,49 @@ export function AdditionalOpportunitiesTab() {
   }
 
   async function handleCompound() {
-    if (!address) return
+    if (!address || compoundPending || !hasMultiplierPoints) return
+    const account = address
     setCompoundPending(true)
+    setCompoundFeedback({
+      address: account,
+      kind: "pending",
+      message: "Compounding rewards...",
+    })
     try {
-      await compoundRewards(address)
+      const hash = await compoundRewards(account)
+      setCompoundFeedback({
+        address: account,
+        kind: "success",
+        message: hash
+          ? `Rewards compounded successfully. Tx: ${hash.slice(0, 8)}...`
+          : "Rewards compounded successfully.",
+      })
+      // compoundRewards already invalidates staking + wallet balances via
+      // submitTx; invalidate here as well (including rewardsAccrued, whose
+      // hook currently shares the staking-info query) so the refreshed
+      // balances are guaranteed regardless of the lib helper. allSettled:
+      // a refetch failure must not relabel a succeeded transaction as failed.
+      await Promise.allSettled([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.earn.stakingInfo(account),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.wallet.tokenBalances(account),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.earn.rewardsAccrued(account),
+        }),
+      ])
+    } catch (error) {
+      setCompoundFeedback({
+        address: account,
+        kind: "error",
+        message: `Compounding failed: ${parseSorobanError(error) || "Please try again."}`,
+      })
     } finally {
       setCompoundPending(false)
     }
   }
-
-  const hasEsSO4 = so4Stats.esSO4Balance > 0
-  const hasMultiplierPoints = so4Stats.multiplierPoints > 0
 
   return (
     <div className="space-y-4">
@@ -98,14 +152,16 @@ export function AdditionalOpportunitiesTab() {
         title="Multiplier Points"
         description="Stake SO4 continuously to earn Multiplier Points (MPs). MPs boost your staking power proportionally, increasing your fee-reward share without additional token exposure or sell pressure."
         action={
-          <Button
+          <LoadingButton
             size="sm"
             className="h-8 text-xs"
-            disabled={compoundPending || !hasMultiplierPoints}
+            isLoading={compoundPending}
+            loadingText="Compounding..."
+            disabled={!address || isLoading || !hasMultiplierPoints}
             onClick={() => void handleCompound()}
           >
             Compound
-          </Button>
+          </LoadingButton>
         }
       >
         <div className="flex flex-wrap gap-x-8 gap-y-3">
@@ -119,6 +175,29 @@ export function AdditionalOpportunitiesTab() {
           <Stat label="Boost cap" value="100% of base APR" size="md" />
           <Stat label="Accrual rate" value="100% APR on staked SO4" size="md" />
         </div>
+        {!address && (
+          <p role="status" className="pt-3 text-xs text-muted-foreground">
+            Connect your wallet to compound rewards.
+          </p>
+        )}
+        {visibleCompoundFeedback &&
+          (visibleCompoundFeedback.kind === "error" ? (
+            <p role="alert" className="pt-3 text-xs text-destructive">
+              {visibleCompoundFeedback.message}
+            </p>
+          ) : (
+            <p
+              role="status"
+              aria-live="polite"
+              className={
+                visibleCompoundFeedback.kind === "success"
+                  ? "pt-3 text-xs text-success"
+                  : "pt-3 text-xs text-muted-foreground"
+              }
+            >
+              {visibleCompoundFeedback.message}
+            </p>
+          ))}
       </SectionCard>
 
       {/* Referrals */}
