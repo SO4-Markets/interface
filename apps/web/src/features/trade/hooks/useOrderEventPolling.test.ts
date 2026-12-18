@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { xdr } from "@stellar/stellar-sdk/minimal"
 import {
+  applyOrderEventRefreshBurst,
   applyOrderEventRefreshMatrix,
   decodeOrderEvent,
 } from "../lib/order-event-decoder"
@@ -83,7 +84,7 @@ describe("Order Event Decoding & Refresh Matrix (OB-112)", () => {
   })
 
   describe("applyOrderEventRefreshMatrix", () => {
-    it("invalidates positions, orders, balances, and marketsInfo on OrderExecuted", async () => {
+    it("invalidates positions, orders, balances, history, fills, and marketsInfo on OrderExecuted (#1130)", async () => {
       const invalidateMock = vi.fn().mockResolvedValue(undefined)
       const mockQueryClient = {
         invalidateQueries: invalidateMock,
@@ -96,10 +97,10 @@ describe("Order Event Decoding & Refresh Matrix (OB-112)", () => {
         TEST_ACCOUNT,
       )
 
-      expect(invalidateMock).toHaveBeenCalledTimes(5)
+      expect(invalidateMock).toHaveBeenCalledTimes(10)
     })
 
-    it("invalidates orders and balances on OrderCancelled", async () => {
+    it("invalidates orders, balances, and order history on OrderCancelled (#1130)", async () => {
       const invalidateMock = vi.fn().mockResolvedValue(undefined)
       const mockQueryClient = {
         invalidateQueries: invalidateMock,
@@ -112,10 +113,10 @@ describe("Order Event Decoding & Refresh Matrix (OB-112)", () => {
         TEST_ACCOUNT,
       )
 
-      expect(invalidateMock).toHaveBeenCalledTimes(2)
+      expect(invalidateMock).toHaveBeenCalledTimes(4)
     })
 
-    it("invalidates only orders on OrderUpdated", async () => {
+    it("invalidates orders and order history on OrderUpdated (#1130)", async () => {
       const invalidateMock = vi.fn().mockResolvedValue(undefined)
       const mockQueryClient = {
         invalidateQueries: invalidateMock,
@@ -128,7 +129,29 @@ describe("Order Event Decoding & Refresh Matrix (OB-112)", () => {
         TEST_ACCOUNT,
       )
 
-      expect(invalidateMock).toHaveBeenCalledTimes(1)
+      expect(invalidateMock).toHaveBeenCalledTimes(3)
+    })
+  })
+
+  describe("burst coalescing and stale-key regression (#1130)", () => {
+    it("invalidates each family once for a rapid event burst", async () => {
+      const invalidateMock = vi.fn().mockResolvedValue(undefined)
+      const mockQueryClient = {
+        invalidateQueries: invalidateMock,
+      } as unknown as QueryClient
+      await applyOrderEventRefreshBurst(
+        mockQueryClient,
+        ["OrderExecuted", "OrderExecuted", "OrderCancelled", "OrderCreated"],
+        "stellar-mainnet",
+        TEST_ACCOUNT,
+      )
+      const keys = invalidateMock.mock.calls.map((call) =>
+        JSON.stringify((call[0] as { queryKey: unknown }).queryKey),
+      )
+      expect(new Set(keys).size).toBe(keys.length)
+      // Normalized network segment, never the raw chain id.
+      expect(keys.join(" ")).not.toContain("stellar-mainnet")
+      expect(keys.join(" ")).toContain('"mainnet"')
     })
   })
 

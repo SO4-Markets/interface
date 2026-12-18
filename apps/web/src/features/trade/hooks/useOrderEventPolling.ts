@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { normalizeQueryNetwork } from "../lib/query-keys"
 import {
-  applyOrderEventRefreshMatrix,
+  applyOrderEventRefreshBurst,
   decodeOrderEvent,
 } from "../lib/order-event-decoder"
 import type { OrderEventType } from "../lib/order-event-decoder"
@@ -10,9 +9,7 @@ import type { ContractEvent } from "@/lib/soroban/events"
 import { CONTRACTS } from "@/app/config/contracts"
 import { sorobanRpc } from "@/lib/soroban/client"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
-import { invalidateMutationOutcome } from "@/shared/lib/mutation-invalidation"
 
-const CHAIN_ID = "stellar-mainnet"
 const POLL_INTERVAL_MS = 5000
 const PAGE_LIMIT = 50
 const MAX_PAGES_PER_POLL = 10
@@ -78,7 +75,14 @@ export function useOrderEventPolling({ onAccountEvent }: OrderEventPollingOption
       if (caughtUp) onAccountEventRef.current?.(name)
     }
 
+    let pollInFlight = false
     const poll = async () => {
+      // Rapid intervals / focus recovery must not overlap polls: a second
+      // concurrent drain would re-read the same cursor window and race
+      // the first one's invalidations (#1130).
+      if (pollInFlight) return
+      pollInFlight = true
+      const refreshEvents: Array<OrderEventType> = []
       try {
         let pagesProcessed = 0
         let hasMore = true
@@ -120,12 +124,7 @@ export function useOrderEventPolling({ onAccountEvent }: OrderEventPollingOption
             const decoded = decodeOrderEvent(rawEvent as unknown as ContractEvent)
             if (decoded) {
               if (decoded.account && decoded.account.toLowerCase() === account.toLowerCase()) {
-                await applyOrderEventRefreshMatrix(
-                  queryClient,
-                  decoded.name,
-                  CHAIN_ID,
-                  account,
-                )
+                refreshEvents.push(decoded.name)
                 notify(decoded.name)
               }
             } else {
@@ -136,30 +135,16 @@ export function useOrderEventPolling({ onAccountEvent }: OrderEventPollingOption
               )
               const isForAccount = text.includes(account.toLowerCase())
               if (isOrderEvent && isForAccount) {
-                const queryNetwork = normalizeQueryNetwork(network)
                 const hasExecution = text.includes("orderexecuted")
                 const hasCancellation = text.includes("ordercancelled")
-                if (hasExecution) notify("OrderExecuted")
-                if (hasCancellation) notify("OrderCancelled")
-
-                await Promise.all([
-                  ...(hasExecution
-                    ? [
-                        invalidateMutationOutcome(queryClient, "fill", {
-                          account,
-                          network: queryNetwork,
-                        }),
-                      ]
-                    : []),
-                  ...(hasCancellation
-                    ? [
-                        invalidateMutationOutcome(queryClient, "cancel", {
-                          account,
-                          network: queryNetwork,
-                        }),
-                      ]
-                    : []),
-                ])
+                if (hasExecution) {
+                  refreshEvents.push("OrderExecuted")
+                  notify("OrderExecuted")
+                }
+                if (hasCancellation) {
+                  refreshEvents.push("OrderCancelled")
+                  notify("OrderCancelled")
+                }
               }
             }
 
@@ -189,6 +174,18 @@ export function useOrderEventPolling({ onAccountEvent }: OrderEventPollingOption
           hasMore = events.length === PAGE_LIMIT
         }
 
+        // One coalesced invalidation for the whole burst: position,
+        // order-history and fill-history families refresh together,
+        // exactly once each, from the same source (#1130).
+        if (isCurrent() && refreshEvents.length > 0) {
+          await applyOrderEventRefreshBurst(
+            queryClient,
+            refreshEvents,
+            network ?? "testnet",
+            account,
+          )
+        }
+
         // Once a poll drains the backlog, every later event is new: start
         // reporting from the next poll (issue 956).
         if (isCurrent() && (!hasMore || pagesProcessed < MAX_PAGES_PER_POLL)) {
@@ -197,6 +194,7 @@ export function useOrderEventPolling({ onAccountEvent }: OrderEventPollingOption
       } catch (error) {
         if (import.meta.env.DEV) console.warn("Order event polling failed", error)
       } finally {
+        pollInFlight = false
         if (isCurrent()) {
           timer.current = window.setTimeout(poll, POLL_INTERVAL_MS)
         }
