@@ -318,7 +318,7 @@ export function buildOrderHistoryRows(
 }
 
 export function isSizeSettled(row: OrderHistoryRow): boolean {
-  if (row.stage === "cancelled") return true
+  if (row.stage === "cancelled" || row.stage === "failed") return true
   return row.remainingSizeUsd <= SIZE_EPSILON
 }
 
@@ -390,6 +390,7 @@ const ORDER_LIFECYCLE_STAGES: ReadonlyArray<OrderLifecycleStage> = [
   "pending-cancellation",
   "filled",
   "cancelled",
+  "failed",
 ]
 
 function pickStage(value: unknown): OrderLifecycleStage | "all" {

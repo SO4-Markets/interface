@@ -1,6 +1,9 @@
 import { scValToNative } from "@stellar/stellar-sdk/minimal"
-import { queryKeys } from "./query-keys"
 import type { QueryClient } from "@tanstack/react-query"
+import {
+  invalidateMutationOutcomes,
+} from "@/shared/lib/mutation-invalidation"
+import type { AuthoritativeMutationAction } from "@/shared/lib/mutation-invalidation"
 import type { ContractEvent } from "@/lib/soroban/events"
 
 export type OrderEventType =
@@ -75,8 +78,26 @@ export function decodeOrderEvent(
   }
 }
 
+/** Single source of truth mapping chain events onto refresh actions (#1130). */
+export const ORDER_EVENT_REFRESH_ACTION: Record<
+  OrderEventType,
+  AuthoritativeMutationAction
+> = {
+  OrderCreated: "create",
+  OrderUpdated: "update",
+  OrderExecuted: "fill",
+  OrderCancelled: "cancel",
+}
+
 /**
- * Applies the targeted query invalidation matrix based on the typed event.
+ * Applies the centralized refresh matrix for one typed event.
+ *
+ * Delegates to the shared mutation-invalidation matrix so event-driven
+ * refresh, mutation-driven refresh, order history, fill history and
+ * positions can never drift apart — and so the network segment of every
+ * key is normalized the same way (the previous hand-rolled matrix keyed
+ * queries by raw chain id, which never matched the normalized keys the
+ * history hooks actually cache under, and skipped indexer history).
  */
 export async function applyOrderEventRefreshMatrix(
   queryClient: QueryClient,
@@ -84,43 +105,24 @@ export async function applyOrderEventRefreshMatrix(
   chainId: string,
   account: string,
 ): Promise<void> {
-  const tasks: Array<Promise<void>> = []
+  await invalidateMutationOutcomes(
+    queryClient,
+    [ORDER_EVENT_REFRESH_ACTION[eventName]],
+    { account, network: chainId },
+  )
+}
 
-  switch (eventName) {
-    case "OrderExecuted":
-      // Execution / Fill affects positions, orders, token balances, and market stats
-      tasks.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.positions(chainId, account) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.positionsFresh(chainId, account) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.orders(chainId, account) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.tokenBalances(chainId, account) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.marketsInfo(chainId) }),
-      )
-      break
-
-    case "OrderCancelled":
-      // Cancellation unlocks reserved funds and removes order
-      tasks.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.orders(chainId, account) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.tokenBalances(chainId, account) }),
-      )
-      break
-
-    case "OrderCreated":
-      // Creation reserves funds and adds order
-      tasks.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.orders(chainId, account) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.tokenBalances(chainId, account) }),
-      )
-      break
-
-    case "OrderUpdated":
-      // Updates order parameters
-      tasks.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.trade.orders(chainId, account) }),
-      )
-      break
-  }
-
-  await Promise.all(tasks)
+/** Coalesced refresh for an event burst: each family invalidates once. */
+export async function applyOrderEventRefreshBurst(
+  queryClient: QueryClient,
+  eventNames: ReadonlyArray<OrderEventType>,
+  chainId: string,
+  account: string,
+): Promise<void> {
+  if (eventNames.length === 0) return
+  await invalidateMutationOutcomes(
+    queryClient,
+    eventNames.map((name) => ORDER_EVENT_REFRESH_ACTION[name]),
+    { account, network: chainId },
+  )
 }
