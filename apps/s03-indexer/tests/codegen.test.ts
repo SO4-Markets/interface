@@ -40,4 +40,12 @@ describe("codegen output validation", () => {
     const types = await import("../src/types");
     expect(types.MarketTokenTransfer).toBeDefined();
   });
+
+  test("RewardDistribution entity model is exported after codegen", async () => {
+    if (!codegenRan) {
+      return;
+    }
+    const types = await import("../src/types");
+    expect(types.RewardDistribution).toBeDefined();
+  });
 });

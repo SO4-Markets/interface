@@ -5,6 +5,7 @@ import { sendAndPoll } from "@/lib/tx-builder"
 import { explorerTxUrl } from "@/app/config/network"
 import { haptic } from "@/shared/lib/haptics"
 import { assertOnlineForTransaction, OFFLINE_TRANSACTION_MESSAGE } from "@/shared/lib/network-safety"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 export type SubmitTxOptions = {
   loadingMessage: string
@@ -47,8 +48,7 @@ export async function submitTx(
           {description && <span>{description}</span>}
           <a
             href={explorerTxUrl(hash)}
-            target="_blank"
-            rel="noreferrer"
+            {...externalLinkProps}
             className="text-xs text-primary hover:underline"
           >
             View transaction →

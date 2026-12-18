@@ -1,5 +1,6 @@
 import { parseSorobanError } from "@workspace/contracts/errors"
 import { explorerTxUrl } from "@/app/config/network"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 export type TxStatusState =
   | { status: "pending" }
@@ -56,8 +57,7 @@ function Success({ hash }: { hash: string }) {
         <span className="truncate font-mono text-xs text-muted-foreground">{hash}</span>
         <a
           href={explorerTxUrl(hash)}
-          target="_blank"
-          rel="noreferrer"
+          {...externalLinkProps}
           className="text-xs text-primary hover:underline"
         >
           View on Stellar Expert →

@@ -13,6 +13,7 @@ import {
 import { FundingRate } from "../FundingRate"
 import type { TradeFees } from "../../hooks/useTradeFees"
 import type { FundingRateInfo } from "../../hooks/useFundingRate"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 type Props = {
   tradeType: "Long" | "Short" | "Swap"
@@ -224,16 +225,14 @@ export function TradeFeeBreakdown({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2">
             <a
               href={TRADE_FEE_DOCS.overview.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...externalLinkProps}
               className="touch-target inline-flex items-center text-11 font-medium text-text-link underline-offset-2 hover:underline"
             >
               {TRADE_FEE_DOCS.overview.label}
             </a>
             <a
               href={TRADE_FEE_DOCS.liquidation.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...externalLinkProps}
               className="touch-target inline-flex items-center text-11 font-medium text-text-link underline-offset-2 hover:underline"
             >
               {TRADE_FEE_DOCS.liquidation.label}

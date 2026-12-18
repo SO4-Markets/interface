@@ -3,6 +3,7 @@ import { highlightMatches } from "../utils.search"
 import { tokenizeInline } from "../lib/inline-md"
 import type { InlineNode } from "../lib/inline-md"
 import type { ReactNode } from "react"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 interface InlineMarkdownProps {
   text: string
@@ -59,8 +60,7 @@ function renderNodes(nodes: Array<InlineNode>, query?: string): ReactNode {
           <a
             key={idx}
             href={node.href}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...externalLinkProps}
             className="text-info underline underline-offset-2 hover:text-info/80 transition-colors break-words"
           >
             {renderNodes(node.children, query)}

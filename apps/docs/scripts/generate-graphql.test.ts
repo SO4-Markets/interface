@@ -22,7 +22,7 @@ describe("GraphQL reference generator", () => {
   test("covers the checked-in indexer schema", async () => {
     const schema = await Bun.file("../s03-indexer/schema.graphql").text()
     const types = parseSchema(schema)
-    expect(types).toHaveLength(19)
-    expect(types.reduce((count, type) => count + type.fields.length, 0)).toBe(311)
+    expect(types).toHaveLength(20)
+    expect(types.reduce((count, type) => count + type.fields.length, 0)).toBe(321)
   })
 })

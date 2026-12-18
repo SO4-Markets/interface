@@ -4,6 +4,7 @@ import { getTierByLevel } from "../data/tiers"
 import { AFFILIATE_FAQS, TRADER_FAQS } from "../data/faqs"
 import { CodeDisplay } from "./shared/code-display"
 import { FaqAccordion } from "./shared/faq-accordion"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 type ExternalLinkProps = { href: string; children: React.ReactNode }
 
@@ -11,8 +12,7 @@ function ExternalLink({ href, children }: ExternalLinkProps) {
   return (
     <a
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...externalLinkProps}
       className="flex items-center justify-between py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
     >
       {children}

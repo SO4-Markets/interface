@@ -4,6 +4,7 @@ import { Icon } from "@workspace/ui/components/icon"
 import { usePendingActivity } from "../hooks/usePendingActivity"
 import { getStellarExpertLink } from "../lib/transaction-explorer"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 export function TransactionActivityCenter() {
   const account = useWalletStore((state) => state.address) ?? undefined
@@ -77,8 +78,7 @@ export function TransactionActivityCenter() {
                     {item.txHash && (
                       <a
                         href={getStellarExpertLink(item.txHash, "public")}
-                        target="_blank"
-                        rel="noreferrer"
+                        {...externalLinkProps}
                         className="mt-2 inline-flex min-h-11 items-center text-xs text-text-link hover:underline"
                       >
                         View on Stellar Expert

@@ -67,6 +67,13 @@ export function AccountBalanceSummary() {
         <span>Total Account Value</span>
         <Numeric value={summary.totalAccountValue} format="usd" decimals={2} className="font-mono" />
       </div>
+
+      {summary.unpricedSymbols.length > 0 && (
+        <p role="status" className="text-xs text-warning">
+          No live price for {summary.unpricedSymbols.join(", ")}. Those balances are left out of
+          the totals above.
+        </p>
+      )}
     </div>
   )
 }

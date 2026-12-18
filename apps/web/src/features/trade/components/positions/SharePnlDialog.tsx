@@ -22,6 +22,7 @@ import {
   xIntentUrl,
 } from "../../lib/pnl-share-card"
 import type { ShareablePosition } from "../../lib/pnl-share-card"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 type Props = {
   position: ShareablePosition | null
@@ -183,8 +184,7 @@ export function SharePnlDialog({ position, open, onOpenChange }: Props) {
           </Button>
           <a
             href={xIntentUrl(card)}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...externalLinkProps}
             className={buttonVariants({ size: "sm", variant: "outline" })}
           >
             Post on X

@@ -457,3 +457,25 @@ type ReferralOwnershipTransfer @entity {
   timestamp: Date! @index
   transactionHash: String! @index
 }
+
+"""
+Per-account reward distribution for one fee-distribution epoch.
+This is the query surface for the earn page's distribution history. No mapping
+handler writes it yet: the rewards distributor contract that emits per-account
+distribution events is not deployed (SO4-Markets/interface issue 1113), so the
+table stays empty until a handler for those events is added.
+`amount` is a base-unit token amount; `amountUsd` is a USD 1e30 value at
+distribution time. `status` is one of PENDING, DISTRIBUTED, CLAIMABLE, CLAIMED.
+"""
+type RewardDistribution @entity {
+  id: ID!
+  account: String! @index
+  epoch: Int! @index
+  token: Token @index
+  amount: String!
+  amountUsd: String
+  status: String! @index
+  ledger: Int! @index
+  timestamp: Date! @index
+  transactionHash: String! @index
+}

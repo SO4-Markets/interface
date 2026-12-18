@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query"
-import { GLV_VAULTS, GM_POOLS } from "../data/pools"
 import { useRewardsAccrued, useStakingInfo } from "../queries"
 import { fromSorobanAmount } from "@/shared/lib/bignum"
 import { queryKeys } from "@/shared/lib/query-keys"
@@ -93,8 +92,4 @@ export function useUserSO4Stats() {
       multiplierPoints: fromSorobanAmount(stakingInfo.data?.stakedMultiplierPoints ?? 0n, 7),
     } satisfies UserSO4Stats,
   }
-}
-
-export function usePoolsApy() {
-  return { gmPools: GM_POOLS, glvVaults: GLV_VAULTS }
 }
