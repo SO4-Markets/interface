@@ -11,6 +11,14 @@ export const SOCIAL_URLS = {
   github: REPO_URL,
 } as const
 
+// Landing footer destinations (issue 1124). Each label resolves to a real
+// docs page under DOCS_URL — never a "#" placeholder.
+export const FOOTER_LINKS = [
+  { label: "Referral terms", href: `${DOCS_URL}/resources/referral-terms` },
+  { label: "Media kit", href: `${DOCS_URL}/resources/media-kit` },
+  { label: "Terms and conditions", href: `${DOCS_URL}/resources/terms` },
+] as const
+
 // Shared by page metadata, structured data (issue 954) and share cards (issue 955), so
 // every surface that names the product reads the same values.
 export const ORGANIZATION_NAME = "SO4 Markets"

@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { DOCS_URL, REPO_URL, SITE_NAME, SITE_URL, SOCIAL_URLS } from "./site-identity"
+import {
+  DOCS_URL,
+  FOOTER_LINKS,
+  REPO_URL,
+  SITE_NAME,
+  SITE_URL,
+  SOCIAL_URLS,
+} from "./site-identity"
 
 describe("canonical product identity (#846)", () => {
   it("uses the documented SO4 website, repository, and community channels", () => {
@@ -14,6 +21,34 @@ describe("canonical product identity (#846)", () => {
       discord: "https://discord.gg/so4market",
       telegram: "https://t.me/so4market",
     })
+  })
+
+  it("wires every landing footer link to its canonical docs page (#1124)", () => {
+    expect(FOOTER_LINKS).toEqual([
+      {
+        label: "Referral terms",
+        href: "https://docs.so4.market/resources/referral-terms",
+      },
+      {
+        label: "Media kit",
+        href: "https://docs.so4.market/resources/media-kit",
+      },
+      {
+        label: "Terms and conditions",
+        href: "https://docs.so4.market/resources/terms",
+      },
+    ])
+    for (const { href } of FOOTER_LINKS) {
+      expect(href).not.toBe("#")
+      expect(href.startsWith(`${DOCS_URL}/resources/`)).toBe(true)
+    }
+
+    const socialSection = readFileSync(
+      new URL("../../ui/landing/social-section.tsx", import.meta.url),
+      "utf8",
+    )
+    expect(socialSection).toContain("FOOTER_LINKS")
+    expect(socialSection).not.toContain('href: "#"')
   })
 
   it("does not keep the competing domain or repository links in runtime sources", () => {

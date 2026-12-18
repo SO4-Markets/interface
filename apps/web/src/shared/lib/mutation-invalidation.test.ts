@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import {
   MUTATION_REFRESH_MATRIX,
   invalidateMutationOutcome,
+  invalidateMutationOutcomes,
   mutationRefreshKeys,
 } from "./mutation-invalidation"
 import { indexerQueryKeys, queryKeys } from "./query-keys"
@@ -23,6 +24,7 @@ describe("mutation refresh matrix", () => {
       "create",
       "fill",
       "transfer",
+      "update",
     ])
   })
 
@@ -134,5 +136,42 @@ describe("mutation refresh matrix", () => {
     expect(report.failed).toEqual([
       queryKeys.wallet.tokenBalances(context.account, context.network),
     ])
+  })
+})
+
+describe("coalesced burst invalidation (#1130)", () => {
+  it("invalidates each family once across overlapping actions", async () => {
+    const client = new QueryClient()
+    const spy = vi.spyOn(client, "invalidateQueries")
+    const report = await invalidateMutationOutcomes(
+      client,
+      ["fill", "fill", "cancel", "update"],
+      context,
+    )
+    const keys = spy.mock.calls.map((call) =>
+      JSON.stringify((call[0] as { queryKey: unknown }).queryKey),
+    )
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(report.requested).toBe(keys.length)
+    // History, fill history and positions all refresh from one burst.
+    expect(keys).toContain(
+      JSON.stringify(
+        indexerQueryKeys.orders.historyAll(context.account, context.network),
+      ),
+    )
+    expect(keys).toContain(
+      JSON.stringify(
+        indexerQueryKeys.tradeHistory.pagesAll(
+          context.account,
+          context.network,
+        ),
+      ),
+    )
+    expect(keys).toContain(
+      JSON.stringify(
+        queryKeys.trade.positions(context.network, context.account),
+      ),
+    )
+    client.clear()
   })
 })
