@@ -21,6 +21,7 @@ import { useKeyboardShortcut } from "@/shared/hooks/useKeyboardShortcut"
 import { useWallet } from "@/app/providers"
 import { NETWORK } from "@/app/config/network"
 import { SITE_URL } from "@/shared/lib/site-identity"
+import { externalLinkProps, openExternalUrl } from "@/shared/lib/external-link"
 
 type ConnectButtonProps = Omit<
   ComponentProps<typeof Button>,
@@ -240,8 +241,7 @@ function AccountBadge({
             {isTestnet && (
               <a
                 href="https://friendbot.stellar.org"
-                target="_blank"
-                rel="noopener noreferrer"
+                {...externalLinkProps}
                 className="block w-full rounded-sm px-2 py-1.5 text-start text-sm transition-colors hover:bg-accent"
               >
                 Testnet Faucet
@@ -411,7 +411,7 @@ function WalletModal({
               variant="secondary"
               className="mt-3 w-full justify-center"
               onClick={() => {
-                window.open(installWallet.installUrl, "_blank", "noopener,noreferrer")
+                openExternalUrl(installWallet.installUrl)
               }}
             >
               Install {installWallet.name}

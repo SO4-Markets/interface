@@ -33,6 +33,7 @@ import { useDirection } from "@/ui/direction-provider"
 import { ChangelogCategoryBadge } from "@/features/changelog/components/ChangelogCategoryBadge"
 import { CHANGELOG_ENTRY_TYPES } from "@/features/changelog/types"
 import { REPO_URL } from "@/shared/lib/site-identity"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 const BUTTON_VARIANTS = [
   "default",
@@ -107,6 +108,7 @@ export function GalleryPage() {
             Every packages/ui primitive, all variants. See{" "}
             <a
               href={`${REPO_URL}/blob/main/DESIGN.md`}
+              {...externalLinkProps}
               className="text-primary underline underline-offset-2"
             >
               DESIGN.md
@@ -114,6 +116,7 @@ export function GalleryPage() {
             and{" "}
             <a
               href={`${REPO_URL}/blob/main/packages/ui/CONTRIBUTING.md`}
+              {...externalLinkProps}
               className="text-primary underline underline-offset-2"
             >
               packages/ui/CONTRIBUTING.md

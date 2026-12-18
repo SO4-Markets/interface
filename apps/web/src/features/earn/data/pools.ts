@@ -1,25 +1,31 @@
 import { POOL_MARKETS } from "@/features/pools/data/markets"
 
+/**
+ * Static identity of the GM pools and GLV vaults the earn page lists.
+ *
+ * Nothing here is a performance number: APY, TVL and composition are read
+ * live (see `queries/useGMPoolData.ts` and `queries/useGLVVaultData.ts`) and
+ * shown as unavailable when no live source answers.
+ */
+
 export type GmPool = {
   id: string
   marketAddress: string
   name: string
   longToken: string
   shortToken: string
-  /** Annualized yield % — replace with live usePerformanceAnnualized when on-chain */
-  apy: number
-  tvlUsd: number
-  longPct: number
-  shortPct: number
 }
 
 export type GlvVault = {
   id: string
+  /**
+   * On-chain GLV token address, or `null` while the vault is not deployed.
+   * Without it there is no live TVL or balance to read.
+   */
+  address: string | null
   name: string
   displayPair: string
   underlyingPools: Array<string>
-  apy: number
-  tvlUsd: number
 }
 
 export const GM_POOLS: Array<GmPool> = POOL_MARKETS.map((market) => ({
@@ -28,28 +34,23 @@ export const GM_POOLS: Array<GmPool> = POOL_MARKETS.map((market) => ({
   name: market.displayName,
   longToken: market.longSymbol,
   shortToken: market.shortSymbol,
-  apy: 0,
-  tvlUsd: 0,
-  longPct: 50,
-  shortPct: 50,
 }))
 
-// TODO: GLV vault APY aggregates underlying GM pool performance weighted by allocation
+// The GLV router and vault tokens are not deployed yet (contracts.json has
+// `glv-router: null`), so no vault has an address.
 export const GLV_VAULTS: Array<GlvVault> = [
   {
     id: "glv-btc-usdc",
+    address: null,
     name: "GLV",
     displayPair: "BTC-USDC",
-    underlyingPools: ["gm-btc-usdc", "gm-eth-usdc"],
-    apy: 10.17,
-    tvlUsd: 4_250_000,
+    underlyingPools: ["gm-twbtc-tusdc", "gm-teth-tusdc"],
   },
   {
     id: "glv-xlm-usdc",
+    address: null,
     name: "GLV",
     displayPair: "XLM-USDC",
-    underlyingPools: ["gm-xlm-usdc"],
-    apy: 8.43,
-    tvlUsd: 1_800_000,
+    underlyingPools: ["gm-txlm-tusdc"],
   },
 ]

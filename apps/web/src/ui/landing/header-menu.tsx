@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router"
 import { useFocusTrap } from "@workspace/ui/hooks/use-focus-trap"
 import { HamburgerButton, SiteLogo, useMobileMenu } from "../nav/primitives"
 import { useScrollHeader } from "@/shared/hooks/useScrollHeader"
+import { externalLinkProps } from "@/shared/lib/external-link"
+import { SOCIAL_URLS } from "@/shared/lib/site-identity"
 
 const NAV_LINKS: Array<{
   label: string
@@ -14,11 +16,13 @@ const NAV_LINKS: Array<{
   { label: "Referrals", to: "/referrals" },
 ]
 
+// Same destinations as the landing footer (social-section.tsx), so the two
+// community link lists cannot drift apart.
 const SOCIALS = [
-  { label: "X", href: "#" },
-  { label: "Discord", href: "#" },
-  { label: "Telegram", href: "#" },
-  { label: "GitHub", href: "#" },
+  { label: "X", href: SOCIAL_URLS.x },
+  { label: "Discord", href: SOCIAL_URLS.discord },
+  { label: "Telegram", href: SOCIAL_URLS.telegram },
+  { label: "GitHub", href: SOCIAL_URLS.github },
 ]
 
 // "Open app" navigates, so it is a link styled as a button rather than a
@@ -185,7 +189,7 @@ export function HeaderMenu() {
           <p className="text-12 text-gmx-slate-500">Driven by our community</p>
           <div className="mt-3 flex gap-4">
             {SOCIALS.map(({ label, href }) => (
-              <a key={label} href={href} className="text-12 text-gmx-slate-400">
+              <a key={label} href={href} {...externalLinkProps} className="text-12 text-gmx-slate-400">
                 {label}
               </a>
             ))}

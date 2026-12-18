@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ViewportReveal } from "../viewport-reveal"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 // GMX's LaunchSection is a grid of separate chains it deploys to. SO4 is
 // Stellar-native — Soroban is Stellar's smart-contract layer, not a second
@@ -42,8 +43,7 @@ export function LaunchSection() {
         <div className="lg:w-1/2">
           <a
             href="https://stellar.org"
-            target="_blank"
-            rel="noreferrer"
+            {...externalLinkProps}
             className="flex items-center justify-between rounded-8 border border-hairline border-gmx-slate-600/20 bg-white px-4 py-3.5 text-gmx-slate-900 shadow-sm transition-colors duration-base hover:bg-gmx-light-150"
           >
             <span className="flex items-center gap-3">

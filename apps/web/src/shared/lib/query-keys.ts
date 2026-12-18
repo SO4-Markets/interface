@@ -90,8 +90,6 @@ const earn = {
     [...earn.all(network), "staking", addr] as const,
   poolData: (pool: string, network: string = activeQueryNetwork()) =>
     [...earn.all(network), "pool", pool] as const,
-  marketPoolAmounts: (marketAddress: string, network: string = activeQueryNetwork()) =>
-    [...earn.all(network), "market-pool-amounts", marketAddress] as const,
   gmPoolData: (
     pool: string,
     addr: string | null,
@@ -274,6 +272,28 @@ export const indexerQueryKeys = {
       [...indexerRoot(network), "referrals", "trader", trader] as const,
     affiliateTraders: (owner: string, network: string = indexerNetwork()) =>
       [...indexerRoot(network), "referrals", "affiliate", owner] as const,
+  },
+  marketFeeActivity: (
+    marketKey: string,
+    windowDays: number,
+    network: string = indexerNetwork(),
+  ) => [...indexerRoot(network), "markets", marketKey, "fee-activity", windowDays] as const,
+  rewardDistributions: {
+    all: (network: string = indexerNetwork()) =>
+      [...indexerRoot(network), "reward-distributions"] as const,
+    byAccount: (account: string, network: string = indexerNetwork()) =>
+      [...indexerRoot(network), "reward-distributions", account] as const,
+    page: (
+      account: string,
+      filters: { epoch: number | null; page: number; pageSize: number },
+      network: string = indexerNetwork(),
+    ) =>
+      [
+        ...indexerQueryKeys.rewardDistributions.byAccount(account, network),
+        filters.epoch,
+        filters.page,
+        filters.pageSize,
+      ] as const,
   },
   fees: {
     all: (network: string = indexerNetwork()) =>

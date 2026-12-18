@@ -374,3 +374,20 @@ export type ReferralOwnershipTransfer = {
   timestamp: Date
   transactionHash: string
 }
+
+/**
+ * Per-account reward distribution for a fee-distribution epoch.
+ * `amount` is base units of `token`; `amountUsd` is a USD 1e30 value.
+ */
+export type RewardDistribution = {
+  id: string
+  account: string
+  epoch: number
+  token: Token | null
+  amount: string
+  amountUsd: string | null
+  status: string
+  ledger: number
+  timestamp: Date
+  transactionHash: string
+}

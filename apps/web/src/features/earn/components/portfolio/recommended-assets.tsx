@@ -5,7 +5,10 @@ import { LoadingButton } from "@workspace/ui/components/loading-button"
 import { Text } from "@workspace/ui/components/text"
 import { TokenAvatar } from "@workspace/ui/components/token-avatar"
 import { GLV_VAULTS, GM_POOLS } from "../../data/pools"
+import { useEarnPoolMetrics } from "../../hooks/use-earn-pool-metrics"
 import { buySO4, depositGLV, depositGM } from "../../lib/earn"
+import { compareNullableDesc } from "../../lib/pool-performance"
+import { LiveMetric } from "../shared/live-metric"
 import { formatPct } from "@/shared/lib/format"
 
 function LightningIcon() {
@@ -89,6 +92,7 @@ function SO4Card() {
 
 function GlvCard() {
   const vault = GLV_VAULTS[0]
+  const metrics = useEarnPoolMetrics().find((row) => row.id === vault.id)
   const [pending, setPending] = useState(false)
 
   async function handleEarn() {
@@ -116,7 +120,13 @@ function GlvCard() {
             </Text>
           </p>
           <div className="flex items-baseline gap-1">
-            <span className="text-base font-bold text-green-400">{formatPct(vault.apy, { sign: false })}</span>
+            {metrics && (
+              <LiveMetric
+                {...metrics.apy}
+                format={(value) => formatPct(value, { sign: false })}
+                className="text-base font-bold text-green-400"
+              />
+            )}
             <span className="text-10 text-muted-foreground">Performance APY</span>
           </div>
         </div>
@@ -134,7 +144,13 @@ function GlvCard() {
 }
 
 function GmCard() {
-  const topPools = [...GM_POOLS].sort((a, b) => b.apy - a.apy).slice(0, 2)
+  const metrics = useEarnPoolMetrics()
+  const topPools = GM_POOLS.map((pool) => ({
+    pool,
+    apy: metrics.find((row) => row.id === pool.id)?.apy,
+  }))
+    .sort((a, b) => compareNullableDesc(a.apy?.value ?? null, b.apy?.value ?? null))
+    .slice(0, 2)
   const [pending, setPending] = useState<string | null>(null)
 
   async function handleEarn(poolId: string, poolName: string) {
@@ -160,7 +176,7 @@ function GmCard() {
       </div>
 
       <div className="space-y-3">
-        {topPools.map((pool) => (
+        {topPools.map(({ pool, apy }) => (
           <div key={pool.id} className="flex items-center gap-3">
             <TokenAvatar symbol={pool.longToken} size="sm" />
             <div className="min-w-0 flex-1">
@@ -170,7 +186,11 @@ function GmCard() {
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-13 font-bold text-green-400">{formatPct(pool.apy, { sign: false })}</p>
+              <p className="text-13 font-bold text-green-400">
+                {apy && (
+                  <LiveMetric {...apy} format={(value) => formatPct(value, { sign: false })} />
+                )}
+              </p>
               <p className="text-10 text-muted-foreground">Performance APY</p>
             </div>
             <LoadingButton

@@ -9,6 +9,7 @@ import { useWallet } from "../hooks/useWallet"
 import type { ComponentProps } from "react"
 import { explorerAccountUrl } from "@/app/config/network"
 import { formatAddress } from "@/shared/lib/format"
+import { externalLinkProps } from "@/shared/lib/external-link"
 
 type AccountBadgeProps = {
   address: string
@@ -102,8 +103,7 @@ export function AccountBadge({ address, className, ...props }: AccountBadgeProps
 
             <a
               href={explorerAccountUrl(address)}
-              target="_blank"
-              rel="noreferrer"
+              {...externalLinkProps}
               className="block rounded-xl border border-border/70 bg-muted px-3 py-2 text-sm text-primary transition hover:bg-muted/80"
             >
               View on Explorer

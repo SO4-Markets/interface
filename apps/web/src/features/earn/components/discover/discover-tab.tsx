@@ -21,10 +21,12 @@ import {
   TableRow,
 } from "@workspace/ui/components/table"
 import { Text } from "@workspace/ui/components/text"
-import { usePoolsApy } from "../../hooks/use-earn-data"
+import { useEarnPoolMetrics } from "../../hooks/use-earn-pool-metrics"
 import { depositGLV, depositGM } from "../../lib/earn"
-import { useMarketPoolAmounts } from "../../hooks/useMarketPoolAmounts"
-import { useGLVVaultData, useGMPoolData, useStakingInfo } from "../../queries"
+import { FEE_APR_WINDOW_DAYS, compareNullableDesc } from "../../lib/pool-performance"
+import { useStakingInfo } from "../../queries"
+import { LiveMetric } from "../shared/live-metric"
+import type { EarnPoolRow } from "../../hooks/use-earn-pool-metrics"
 import { formatPct, formatToken, formatUsd } from "@/shared/lib/format"
 import { fromSorobanAmount } from "@/shared/lib/bignum"
 import { TokenIcon } from "@/shared/components/TokenIcon"
@@ -41,7 +43,7 @@ function PoolCompositionBar({ longPct, shortPct }: { longPct: number; shortPct: 
         <div className="h-full bg-warning/70" style={{ width: `${shortPct}%` }} />
       </div>
       <p className="text-10 text-muted-foreground">
-        {longPct}% / {shortPct}%
+        {Math.round(longPct)}% / {Math.round(shortPct)}%
       </p>
     </div>
   )
@@ -90,7 +92,7 @@ function SortButton({ active, onClick, children }: ToggleButtonProps) {
 type DepositTarget = { id: string; kind: "gm" | "glv"; name: string }
 
 export function DiscoverTab() {
-  const { gmPools, glvVaults } = usePoolsApy()
+  const pools = useEarnPoolMetrics()
   const { data: stakingInfo } = useStakingInfo()
   const account = useWalletStore((state) => state.address)
   const [filter, setFilter] = useState<Filter>("all")
@@ -99,38 +101,18 @@ export function DiscoverTab() {
   const [depositTarget, setDepositTarget] = useState<DepositTarget | null>(null)
   const [depositAmount, setDepositAmount] = useState("")
 
-  const rows = useMemo(() => {
-    const combined = [
-      ...glvVaults.map((v) => ({
-        id: v.id,
-        marketAddress: "",
-        vaultAddress: v.id,
-        name: `${v.name} [${v.displayPair}]`,
-        kind: "glv" as const,
-        longToken: "GLV",
-        apy: v.apy,
-        tvlUsd: v.tvlUsd,
-        longPct: undefined as number | undefined,
-        shortPct: undefined as number | undefined,
-      })),
-      ...gmPools.map((p) => ({
-        id: p.id,
-        marketAddress: p.marketAddress,
-        vaultAddress: "",
-        name: p.name,
-        kind: "gm" as const,
-        longToken: p.longToken,
-        apy: p.apy,
-        tvlUsd: p.tvlUsd,
-        longPct: p.longPct,
-        shortPct: p.shortPct,
-      })),
-    ]
-
-    return combined
-      .filter((r) => filter === "all" || r.kind === filter)
-      .sort((a, b) => (sort === "apy" ? b.apy - a.apy : b.tvlUsd - a.tvlUsd))
-  }, [gmPools, glvVaults, filter, sort])
+  const rows = useMemo(
+    () =>
+      pools
+        .filter((row) => filter === "all" || row.kind === filter)
+        // Pools without a live value sort last instead of as zero.
+        .sort((a, b) =>
+          sort === "apy"
+            ? compareNullableDesc(a.apy.value, b.apy.value)
+            : compareNullableDesc(a.tvl.value, b.tvl.value),
+        ),
+    [pools, filter, sort],
+  )
 
   function handleEarn(id: string, kind: "gm" | "glv", name: string) {
     setDepositTarget({ id, kind, name })
@@ -244,7 +226,7 @@ export function DiscoverTab() {
           Short token
         </div>
         <p className="ms-auto text-11 text-muted-foreground">
-          APY based on trailing 30-day performance
+          GM APY: trailing {FEE_APR_WINDOW_DAYS}-day fee APR · GLV APY: TVL-weighted GM APY
         </p>
       </div>
 
@@ -312,38 +294,15 @@ function DiscoverRow({
   pending,
   onEarn,
 }: {
-  row: {
-    id: string
-    marketAddress: string
-    vaultAddress: string
-    name: string
-    kind: "glv" | "gm"
-    longToken: string
-    apy: number
-    tvlUsd: number
-    longPct: number | undefined
-    shortPct: number | undefined
-  }
+  row: EarnPoolRow
   pending: string | null
   onEarn: (id: string, kind: "gm" | "glv", name: string) => void
 }) {
-  const { data: poolAmounts } = useMarketPoolAmounts(row.marketAddress)
-  const { data: gmPoolData } = useGMPoolData(row.marketAddress)
-  const { data: glvVaultData } = useGLVVaultData(row.vaultAddress)
-  const liveData = row.kind === "gm" ? gmPoolData : glvVaultData
-  const tvl = row.kind === "gm" ? (poolAmounts?.poolValueUsd ?? liveData?.tvlUsd ?? row.tvlUsd) : (liveData?.tvlUsd ?? row.tvlUsd)
-  const apy = liveData?.apr ?? row.apy
-  const longPct = row.kind === "gm" ? (gmPoolData?.longPct ?? row.longPct) : row.longPct
-  const shortPct = row.kind === "gm" ? (gmPoolData?.shortPct ?? row.shortPct) : row.shortPct
-  const userBalance = row.kind === "gm"
-    ? fromSorobanAmount(gmPoolData?.userGmBalance ?? 0n, 7)
-    : fromSorobanAmount(glvVaultData?.userGlvBalance ?? 0n, 7)
-
   return (
     <TableRow>
       <TableCell className="py-4">
         <div className="flex items-center gap-3">
-          <TokenIcon symbol={row.longToken} size={32} />
+          <TokenIcon symbol={row.iconSymbol} size={32} />
           <span className="font-medium">{row.name}</span>
         </div>
       </TableCell>
@@ -360,17 +319,25 @@ function DiscoverRow({
         </span>
       </td>
       <td className="px-5 py-4 text-right">
-        <span className="font-mono font-semibold text-green-400">{formatPct(apy, { sign: false })}</span>
+        <LiveMetric
+          {...row.apy}
+          format={(value) => formatPct(value, { sign: false })}
+          className="font-semibold text-green-400"
+        />
+      </td>
+      <td className="px-5 py-4 text-right text-muted-foreground">
+        <LiveMetric {...row.tvl} format={(value) => formatUsd(value, { compact: true })} />
       </td>
       <td className="px-5 py-4 text-right font-mono text-muted-foreground">
-        {formatUsd(tvl, { compact: true })}
-      </td>
-      <td className="px-5 py-4 text-right font-mono text-muted-foreground">
-        {userBalance > 0 ? userBalance.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "0"}
+        {row.userBalance === null
+          ? "—"
+          : row.userBalance.toLocaleString(undefined, { maximumFractionDigits: 4 })}
       </td>
       <td className="px-5 py-4">
-        {longPct !== undefined ? (
-          <PoolCompositionBar longPct={longPct} shortPct={shortPct ?? 0} />
+        {row.composition ? (
+          <PoolCompositionBar {...row.composition} />
+        ) : row.kind === "gm" ? (
+          <span className="text-11 text-muted-foreground">—</span>
         ) : (
           <span className="text-11 text-muted-foreground">Diversified</span>
         )}

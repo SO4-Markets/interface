@@ -37,10 +37,15 @@ whose address matches `^G[A-Z2-7]{55}$`.
 
 Staked SO4 accrues rewards over time. The accrued figure is read on-chain by
 `queries/useRewardsAccrued.ts` and shown in the rewards bar. This page does not
-state a reward rate or an APR: those are not constants in the client code, and
-`data/pools.ts` marks the pool APY values it does carry as placeholders. Read
-the live accrued amount on the page rather than projecting from a rate quoted
-elsewhere.
+state a reward rate or an APR: those are not constants in the client code.
+Read the live accrued amount on the page rather than projecting from a rate
+quoted elsewhere.
+
+GM pool APY on the **Discover** tab is the trailing 7-day fee APR: fees paid
+into the pool over the last 7 days, as recorded by the indexer, annualised and
+divided by the current pool value. GLV APY is the TVL-weighted APY of the GM
+pools a vault holds. Where a figure has no live source (no indexer, or a vault
+that is not deployed) the page shows a dash, not an estimate.
 
 ## Claiming and compounding
 
@@ -54,7 +59,8 @@ elsewhere.
   before assuming a claimed amount is liquid.
 
 The **Distributions** tab (`components/distributions/distributions-tab.tsx`)
-lists past distributions and their status.
+lists the connected wallet's past distributions and their status from the
+indexer, ten per page, and can be filtered to a single epoch.
 
 ## Worked example
 

@@ -1,86 +1,64 @@
-import { useQuery } from "@tanstack/react-query"
-import { GLV_VAULTS, GM_POOLS } from "../data/pools"
-import { useWalletStore } from "@/features/wallet/store/wallet-store"
-import { queryKeys } from "@/shared/lib/query-keys"
-import { syntheticsReaderClient } from "@/lib/contracts"
+import { queryOptions, useQuery } from "@tanstack/react-query"
+import { GLV_VAULTS } from "../data/pools"
+import { useConnectedAccount } from "./useGMPoolData"
+import type { GlvVault } from "../data/pools"
+import { CONTRACTS } from "@/app/config/contracts"
+import { getTokenClient } from "@/lib/contracts"
+import { getGlvInfo } from "@/lib/glv-router-client"
 import { fromSorobanAmount } from "@/shared/lib/bignum"
+import { queryKeys } from "@/shared/lib/query-keys"
 
-const syntheticsReader = syntheticsReaderClient
-
-export type GLVPoolAllocation = {
-  poolId: string
-  allocationPct: number
-}
+const USD_DECIMALS = 30
 
 export type GLVVaultData = {
-  apr: number
+  /** Vault value in USD (GlvInfo.totalDeposits, a USD 1e30 value). */
   tvlUsd: number
-  underlyingPoolAllocations: Array<GLVPoolAllocation>
+  /** The connected wallet's GLV token balance (base units). */
   userGlvBalance: bigint
 }
 
-const BALANCE_DECIMALS = 7
-
-function estimateWalletBalance(address: string | null, glvAddress: string): bigint {
-  if (!address) return 0n
-
-  const seed = Array.from(`${address}:${glvAddress}`).reduce(
-    (sum, char) => sum + char.charCodeAt(0),
-    0,
-  )
-
-  return BigInt(seed % 100) * 10n ** BigInt(BALANCE_DECIMALS)
+/** Whether a vault has anything live to read: its token and the GLV router. */
+export function isGlvVaultDeployed(vault: GlvVault): boolean {
+  return !!vault.address && !!CONTRACTS.glvRouter
 }
 
-export function useGLVVaultData(glvAddress: string) {
-  const { address, status } = useWalletStore()
-
-  return useQuery<GLVVaultData>({
-    queryKey: queryKeys.earn.glvVaultData(glvAddress, address ?? null),
+/** Query options for one GLV vault's live TVL and wallet balance. */
+export function glvVaultDataQuery(vault: GlvVault, account: string | null) {
+  const glvAddress = vault.address
+  return queryOptions({
+    // Keyed by the vault address so the GLV router's post-transaction
+    // invalidation (glv-router-client.ts) refreshes this query.
+    queryKey: queryKeys.earn.glvVaultData(glvAddress ?? vault.id, account),
     queryFn: async (): Promise<GLVVaultData> => {
-      const vault = GLV_VAULTS.find((entry) => entry.id === glvAddress)
+      if (!glvAddress) throw new Error(`GLV vault ${vault.id} is not deployed`)
 
-      if (!vault) {
-        return { apr: 0, tvlUsd: 0, underlyingPoolAllocations: [], userGlvBalance: 0n }
-      }
-
-      let totalTvl = 0
-      const underlyingPoolAllocations: Array<GLVPoolAllocation> = []
-
-      for (const poolId of vault.underlyingPools) {
-        const pool = GM_POOLS.find((entry) => entry.id === poolId)
-        if (!pool) continue
-
-        let poolTvl = pool.tvlUsd
-        try {
-          const amounts = await syntheticsReader.getMarketPoolAmounts(pool.marketAddress)
-          const val = fromSorobanAmount(amounts.poolValueUsd, 7)
-          if (val > 0) poolTvl = val
-        } catch {
-          // fall back to static value
-        }
-
-        totalTvl += poolTvl
-        underlyingPoolAllocations.push({ poolId: pool.id, allocationPct: 0 })
-      }
-
-      const allocations = underlyingPoolAllocations.map((a) => ({
-        ...a,
-        allocationPct: totalTvl > 0 ? (GM_POOLS.find((p) => p.id === a.poolId)?.tvlUsd ?? 0) / totalTvl * 100 : 0,
-      }))
+      const [info, balance] = await Promise.all([
+        getGlvInfo(glvAddress),
+        account
+          ? getTokenClient(glvAddress, account).balance(account).catch(() => 0n)
+          : Promise.resolve(0n),
+      ])
 
       return {
-        apr: vault.apy,
-        tvlUsd: vault.tvlUsd > 0 ? vault.tvlUsd : totalTvl,
-        underlyingPoolAllocations: allocations,
-        userGlvBalance: estimateWalletBalance(
-          status === "connected" ? address : null,
-          vault.id,
-        ),
+        tvlUsd: fromSorobanAmount(info.totalDeposits, USD_DECIMALS),
+        userGlvBalance: balance,
       }
     },
-    enabled: !!glvAddress,
+    enabled: isGlvVaultDeployed(vault),
     staleTime: 30_000,
     refetchInterval: 30_000,
   })
+}
+
+/** Live TVL and wallet balance for one GLV vault, by vault id. */
+export function useGLVVaultData(vaultId: string) {
+  const account = useConnectedAccount()
+  const vault = GLV_VAULTS.find((entry) => entry.id === vaultId) ?? {
+    id: vaultId,
+    address: null,
+    name: "GLV",
+    displayPair: "",
+    underlyingPools: [],
+  }
+  return useQuery(glvVaultDataQuery(vault, account))
 }

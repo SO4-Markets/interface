@@ -1,6 +1,7 @@
 import { useCallback, useRef } from "react"
 import { toast } from "@workspace/ui/components/toast"
 import { explorerTxUrl } from "@/app/config/network"
+import { EXTERNAL_LINK_ATTRIBUTES } from "@/shared/lib/external-link"
 
 // Issue 732: Explicit lifecycle events for transaction feedback without English message matching
 export type TxFeedbackEvent =
@@ -120,7 +121,7 @@ export function useTxFeedback() {
         attempt.status = "settled"
         if (attempt.toastId) {
           const explorerLink = attempt.hash
-            ? `<a href="${explorerTxUrl(attempt.hash)}" target="_blank" rel="noreferrer" class="text-xs text-primary hover:underline">View transaction →</a>`
+            ? `<a href="${explorerTxUrl(attempt.hash)}" ${EXTERNAL_LINK_ATTRIBUTES} class="text-xs text-primary hover:underline">View transaction →</a>`
             : null
 
           toast.show({
