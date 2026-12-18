@@ -43,6 +43,12 @@ export {
   GET_TRADER_REFERRAL,
   GET_AFFILIATE_TRADERS,
   GET_ACCOUNT_FEE_CLAIMS,
+  GET_LANDING_AGGREGATE_STATS,
+} from "./queries"
+export type {
+  LandingAggregateChange,
+  LandingAggregateStatsResult,
+  LandingAggregateStatsVariables,
 } from "./queries"
 
 // Query Keys

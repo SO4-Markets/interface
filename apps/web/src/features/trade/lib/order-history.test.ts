@@ -148,6 +148,17 @@ describe("order lifecycle", () => {
     ).toBe("filled")
   })
 
+  it("reconciles pending, accepted, filled, cancelled, and failed from one source (#1130)", () => {
+    expect(deriveOrderLifecycleStage({ status: "CREATED" })).toBe("accepted")
+    expect(
+      deriveOrderLifecycleStage({ status: "CREATED", awaitingIndex: true }),
+    ).toBe("pending")
+    expect(deriveOrderLifecycleStage({ status: "CANCELLED" })).toBe("cancelled")
+    for (const status of ["FAILED", "REJECTED", "EXPIRED", "failed"]) {
+      expect(deriveOrderLifecycleStage({ status })).toBe("failed")
+    }
+  })
+
   it("does not infer a fill from an executed status without a fill record", () => {
     expect(
       deriveOrderLifecycleStage({

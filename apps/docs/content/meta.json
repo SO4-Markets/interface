@@ -64,6 +64,8 @@
       "label": "Resources",
       "pages": [
         "resources/terms",
+        "resources/referral-terms",
+        "resources/media-kit",
         "resources/faq",
         "resources/roadmap",
         "resources/changelog",

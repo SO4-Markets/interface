@@ -51,7 +51,11 @@ export const QUERY_POLICY_TABLE: Record<QueryDataClass, QueryPolicy> = {
     staleTime: 30_000,
     gcTime: 15 * 60_000,
     retry: 3,
-    refetchOnWindowFocus: false,
+    // Same focus recovery as positions (#1130): returning to the tab
+    // revalidates order/fill history alongside positions instead of
+    // leaving one list stale against the other. TanStack dedupes the
+    // refetch per query key, so focus cannot duplicate requests.
+    refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     refetchInterval: false,
   },

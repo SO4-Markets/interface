@@ -7,6 +7,7 @@ import {
 
 export type AuthoritativeMutationAction =
   | "create"
+  | "update"
   | "cancel"
   | "fill"
   | "close"
@@ -28,6 +29,7 @@ export const MUTATION_REFRESH_MATRIX: Record<
   ReadonlyArray<MutationRefreshTarget>
 > = {
   create: ["balances", "orders", "orderHistory"],
+  update: ["orders", "orderHistory"],
   cancel: ["balances", "orders", "orderHistory"],
   fill: [
     "balances",
@@ -140,6 +142,40 @@ export async function invalidateMutationOutcome(
     ),
   )
 
+  return {
+    requested: keys.length,
+    failed: settled.flatMap((result, index) =>
+      result.status === "rejected" ? [keys[index]] : [],
+    ),
+  }
+}
+
+/**
+ * Coalesced variant for event bursts (#1130): a poll that drains many
+ * order events invalidates each affected query family exactly once,
+ * instead of once per event, so rapid intervals and focus recovery
+ * cannot stampede duplicate refetches of the same history/position data.
+ */
+export async function invalidateMutationOutcomes(
+  client: QueryClient,
+  actions: ReadonlyArray<AuthoritativeMutationAction>,
+  context: MutationRefreshContext,
+): Promise<MutationRefreshReport> {
+  const keys: Array<QueryKey> = []
+  const seen = new Set<string>()
+  for (const action of new Set(actions)) {
+    for (const key of mutationRefreshKeys(action, context)) {
+      const fingerprint = JSON.stringify(key)
+      if (seen.has(fingerprint)) continue
+      seen.add(fingerprint)
+      keys.push(key)
+    }
+  }
+  const settled = await Promise.allSettled(
+    keys.map((queryKey) =>
+      client.invalidateQueries({ queryKey, refetchType: "active" }),
+    ),
+  )
   return {
     requested: keys.length,
     failed: settled.flatMap((result, index) =>

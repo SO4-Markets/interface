@@ -57,6 +57,8 @@ export type OrderLifecycleStage =
   | "filled"
   /** Cancelled (by the trader or the contract). */
   | "cancelled"
+  /** Rejected/failed/expired before execution (#1130). */
+  | "failed"
 
 export type OrderLifecycleInput = {
   status: OrderStatus | string
@@ -78,6 +80,7 @@ export const ORDER_LIFECYCLE_LABEL: Record<OrderLifecycleStage, string> = {
   "pending-cancellation": "Cancelling",
   filled: "Filled",
   cancelled: "Cancelled",
+  failed: "Failed",
 }
 
 export const ORDER_LIFECYCLE_BADGE: Record<OrderLifecycleStage, StatusVariant> = {
@@ -88,6 +91,7 @@ export const ORDER_LIFECYCLE_BADGE: Record<OrderLifecycleStage, StatusVariant> =
   "pending-cancellation": "warning",
   filled: "success",
   cancelled: "muted",
+  failed: "danger-subtle",
 }
 
 /** Machine-readable meaning of the raw `status` string, casing-insensitive. */
@@ -97,6 +101,7 @@ export type NormalizedOrderStatus =
   | "frozen"
   | "executed"
   | "cancelled"
+  | "failed"
   | "unknown"
 
 export function normalizeOrderStatus(status: string): NormalizedOrderStatus {
@@ -112,6 +117,10 @@ export function normalizeOrderStatus(status: string): NormalizedOrderStatus {
     case "cancelled":
     case "canceled":
       return "cancelled"
+    case "failed":
+    case "rejected":
+    case "expired":
+      return "failed"
     default:
       return "unknown"
   }
@@ -144,6 +153,7 @@ export function deriveOrderLifecycleStage(
   }
 
   if (normalized === "cancelled") return "cancelled"
+  if (normalized === "failed") return "failed"
 
   const hasSizeInfo = original > 0
   const fullyFilled = hasSizeInfo && filled >= original - SIZE_EPSILON

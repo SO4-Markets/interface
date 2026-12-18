@@ -577,6 +577,32 @@ export function getAccountPositionChangesPagedDocument(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Landing aggregate stats (#1125)
+//
+// Platform-wide traders / total volume are derived from executed
+// `positionChanges` — the same immutable fill records order history uses —
+// so the landing numbers reconcile with account history instead of coming
+// from a second, divergent source. Open interest and liquidity come from
+// the synthetics reader via useMarketsInfo (pool value / OI are USD there;
+// pool-balance snapshots store token amounts, which must not be summed
+// across tokens and presented as USD).
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type LandingAggregateChange = {
+  id: string
+  account: string
+  status: string
+  sizeDeltaUsd: string | null
+}
+
+export type LandingAggregateStatsResult = {
+  positionChanges: {
+    totalCount: number
+    nodes: Array<LandingAggregateChange>
+  }
+}
+
+export type LandingAggregateStatsVariables = {
 // Reward distribution history (issue 1113)
 //
 // Built from fragments for the same reason as the history documents above: an
@@ -646,6 +672,17 @@ export type MarketFeeActivityVariables = {
   offset: number
 }
 
+/**
+ * One page of executed-fill records for aggregate derivation, oldest first
+ * with an `id` tiebreaker so offset pagination is deterministic while new
+ * fills append at the end.
+ */
+export const GET_LANDING_AGGREGATE_STATS = gql<
+  LandingAggregateStatsResult,
+  LandingAggregateStatsVariables
+>(`
+  query GetLandingAggregateStats($first: Int!, $offset: Int!) {
+    positionChanges(
 /** Fee-bearing position changes in one market since a timestamp, oldest first. */
 export const GET_MARKET_FEE_ACTIVITY = gql<
   { positionChanges: { nodes: Array<MarketFeeActivityNode> } },
@@ -661,6 +698,12 @@ export const GET_MARKET_FEE_ACTIVITY = gql<
       first: $first
       offset: $offset
     ) {
+      totalCount
+      nodes {
+        id
+        account
+        status
+        sizeDeltaUsd
       nodes {
         id
         borrowingFeeUsd
