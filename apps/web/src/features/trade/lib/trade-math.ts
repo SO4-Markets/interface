@@ -40,6 +40,8 @@ export function estimateLiquidationPrice(params: {
   sizeUsd: number
   isLong: boolean
   maintenanceMarginRateBps?: number  // default 50 = 0.5%
+  fundingFeeDebtUsd?: number
+  borrowingFeeDebtUsd?: number
 }): number {
   const {
     entryPrice,
@@ -47,22 +49,19 @@ export function estimateLiquidationPrice(params: {
     sizeUsd,
     isLong,
     maintenanceMarginRateBps = 50,
+    fundingFeeDebtUsd = 0,
+    borrowingFeeDebtUsd = 0,
   } = params
 
   if (sizeUsd === 0) return 0
 
   const maintenanceMargin = (sizeUsd * maintenanceMarginRateBps) / 10_000
-  const maxLoss = collateralUsd - maintenanceMargin
+  const feeDebtUsd = Math.max(0, fundingFeeDebtUsd) + Math.max(0, borrowingFeeDebtUsd)
+  const posTokens = sizeUsd / entryPrice
 
-  if (isLong) {
-    // Liq price = entry - (maxLoss / positionTokens)
-    const posTokens = sizeUsd / entryPrice
-    return entryPrice - maxLoss / posTokens
-  } else {
-    // Short: liq price = entry + (maxLoss / positionTokens)
-    const posTokens = sizeUsd / entryPrice
-    return entryPrice + maxLoss / posTokens
-  }
+  return isLong
+    ? entryPrice + (maintenanceMargin - collateralUsd + feeDebtUsd) / posTokens
+    : entryPrice + (collateralUsd - feeDebtUsd - maintenanceMargin) / posTokens
 }
 
 /** PnL in USD for an open position */
