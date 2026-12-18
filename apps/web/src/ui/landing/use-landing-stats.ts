@@ -1,14 +1,23 @@
 import { useQuery } from "@tanstack/react-query"
 import { queryKeys } from "@/shared/lib/query-keys"
+import { INDEXER_CONFIG } from "@/app/config/indexer"
+import { executeGraphQLQuery } from "@/lib/graphql/client"
+import { GET_LANDING_AGGREGATE_STATS } from "@/lib/graphql/queries"
+import type { LandingAggregateChange } from "@/lib/graphql/queries"
+import { useMarketsInfo } from "@/features/trade/hooks/useMarketsInfo"
+import {
+  aggregateLandingStats,
+  validateAggregatePage,
+} from "./landing-stats-aggregate"
 
-// No aggregate stats endpoint exists yet (verified against
-// apps/web/src/lib/graphql/queries.ts — no platform-wide traders/volume/OI
-// query). GMX sources these from useTraders/useTotalVolume/usePoolsData
-// (landing/src/pages/Home/hooks/*). Every field stays null until SO4 has an
-// equivalent, rendering the "-" loading placeholder exactly like GMX's own
-// loading state — not a fabricated number. This is a backend gap, not
-// something this frontend pass can close; wire it up once the indexer
-// exposes the aggregate.
+// Aggregate landing stats (#1125), from supported sources only:
+//   - traders / total volume: executed `positionChanges` in the indexer,
+//     paged until totalCount is covered (same fill records account
+//     history aggregates, so the numbers reconcile).
+//   - open interest / liquidity: per-market synthetics-reader data via
+//     useMarketsInfo (USD pool value + long/short OI).
+// When the indexer is disabled, traders/volume stay null ("-") rather
+// than fabricating a number; OI/liquidity still render from the reader.
 
 export type LandingStats = {
   traders: number | null
@@ -17,58 +26,82 @@ export type LandingStats = {
   liquidityTotal: number | null
   loading: boolean
   isStale: boolean
+  error: Error | null
 }
 
-interface AggregateStats {
-  traders: number | null
-  openInterest: number | null
-  totalVolume: number | null
-  liquidityTotal: number | null
+export const LANDING_STATS_PAGE_SIZE = 500
+/** Hard stop so a runaway totalCount cannot page forever on the landing. */
+export const LANDING_STATS_MAX_PAGES = 200
+
+async function fetchAllAggregateChanges(
+  signal: AbortSignal,
+): Promise<Array<LandingAggregateChange>> {
+  const changes: Array<LandingAggregateChange> = []
+  let offset = 0
+  for (let page = 0; page < LANDING_STATS_MAX_PAGES; page++) {
+    const result = await executeGraphQLQuery(
+      GET_LANDING_AGGREGATE_STATS,
+      { first: LANDING_STATS_PAGE_SIZE, offset },
+      { signal },
+    )
+    const { totalCount, nodes } = validateAggregatePage(
+      result.positionChanges,
+    )
+    changes.push(...nodes)
+    offset += nodes.length
+    if (nodes.length === 0 || offset >= totalCount) return changes
+  }
+  throw new Error(
+    "Landing stats: aggregate history exceeds the supported page limit",
+  )
 }
 
-/**
- * Fetches aggregate platform statistics with proper caching and freshness handling.
- *
- * - First load shows loading state, then displays data
- * - Background refetch keeps previously loaded data visible
- * - Warm cache reads have no skeleton flash
- * - Stale data is marked so components can show subtle indicators
- *
- * @returns Platform stats with loading/stale indicators
- */
 export function useLandingStats(): LandingStats {
-  // Cache is kept for 30 seconds; refetch after that to keep data fresh
-  // This is separate from staleTime — we show stale data but mark it as such
-  const { data, isLoading, isFetching, status } = useQuery<AggregateStats>({
+  const marketsInfo = useMarketsInfo()
+
+  const aggregate = useQuery({
     queryKey: queryKeys.landing.stats(),
-    queryFn: async () => {
-      // Placeholder: returns null until indexer endpoints are available
-      // The query infra is in place for stale-time, cache management, and
-      // background refetch without skeleton flash (via isFetching)
-      return {
-        traders: null,
-        openInterest: null,
-        totalVolume: null,
-        liquidityTotal: null,
-      }
-    },
-    // Keep data in cache for 30 seconds; refetch silently after that
+    queryFn: ({ signal }) => fetchAllAggregateChanges(signal),
+    enabled: INDEXER_CONFIG.enabled,
     staleTime: 30 * 1000,
-    // Retry once on failure, then show stale data
     retry: 1,
-    // Keep data in memory for 5 minutes before removing from cache
     gcTime: 5 * 60 * 1000,
   })
 
-  const isFirstLoad = status === "pending" && isLoading
-  const isStale = status === "success" && isFetching
+  const hasMarkets = marketsInfo.marketsInfo.length > 0
+  const derived =
+    aggregate.data && hasMarkets
+      ? aggregateLandingStats(aggregate.data, marketsInfo.marketsInfo)
+      : null
+  const marketOnly =
+    !aggregate.data && hasMarkets
+      ? aggregateLandingStats([], marketsInfo.marketsInfo)
+      : null
+
+  const loading =
+    (INDEXER_CONFIG.enabled && aggregate.isLoading) ||
+    (marketsInfo.isLoading && !hasMarkets)
+  // Stale = showing previous data while a background refetch runs, or the
+  // cached aggregate has passed its freshness window.
+  const isStale =
+    (aggregate.isFetching && aggregate.data !== undefined) ||
+    aggregate.isStale
 
   return {
-    traders: data?.traders ?? null,
-    openInterest: data?.openInterest ?? null,
-    totalVolume: data?.totalVolume ?? null,
-    liquidityTotal: data?.liquidityTotal ?? null,
-    loading: isFirstLoad,
-    isStale,
+    traders: derived ? derived.traders : null,
+    totalVolume: derived ? derived.totalVolume : null,
+    openInterest: derived
+      ? derived.openInterest
+      : marketOnly
+        ? marketOnly.openInterest
+        : null,
+    liquidityTotal: derived
+      ? derived.liquidityTotal
+      : marketOnly
+        ? marketOnly.liquidityTotal
+        : null,
+    loading,
+    isStale: Boolean(isStale),
+    error: aggregate.error ?? marketsInfo.error ?? null,
   }
 }

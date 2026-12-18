@@ -1,6 +1,6 @@
 import { NewsletterForm } from "./newsletter-form"
 import { SocialSlider } from "./social-slider"
-import { SOCIAL_URLS } from "@/shared/lib/site-identity"
+import { FOOTER_LINKS, SOCIAL_URLS } from "@/shared/lib/site-identity"
 
 // Counts stay "-" — no social account has a real follower count to report
 // yet, and a fabricated number is worse than an honest placeholder. URLs
@@ -13,16 +13,6 @@ const SOCIAL_STATS = [
   { name: "X", value: "-", href: SOCIAL_URLS.x },
   { name: "Telegram", value: "-", href: SOCIAL_URLS.telegram },
   { name: "GitHub", value: "Join", href: SOCIAL_URLS.github },
-]
-
-// GMX's referral-terms/media-kit/terms pages don't exist for SO4 yet — no
-// destination to send these to, so they're left "#" rather than pointing
-// somewhere wrong.
-// TODO(GF3-003): wire once SO4 publishes referral terms / media kit / ToS.
-const FOOTER_LINKS = [
-  { label: "Referral terms", href: "#" },
-  { label: "Media kit", href: "#" },
-  { label: "Terms and conditions", href: "#" },
 ]
 
 export function SocialSection() {
