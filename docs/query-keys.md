@@ -1,7 +1,29 @@
-# Canonical query-key migration
+# Query keys and invalidation
 
-The web app has one query-key hierarchy: `shared/lib/query-keys.ts`.
-The former trade and indexer registries are compatibility re-exports only.
+Every TanStack Query key in `apps/web` comes from one hierarchy:
+[`apps/web/src/shared/lib/query-keys.ts`](../apps/web/src/shared/lib/query-keys.ts).
+The former trade and indexer registries
+(`features/trade/lib/query-keys.ts`, `lib/graphql/query-keys.ts`) are
+compatibility re-exports only.
+
+## Rules
+
+1. **Build keys with the helper, never with an array literal.** Write
+   `queryKey: queryKeys.trade.positions(network, account)`, not
+   `queryKey: ["positions", account]`. ESLint rejects an array literal for
+   `queryKey` in non-test source (`no-restricted-syntax`).
+2. **Add new keys to the helper.** Extend the matching family in
+   `query-keys.ts` (or add a new one) and cover it in `query-keys.test.ts`.
+3. **Invalidate with a prefix helper.** Use the narrowest helper that covers
+   what changed (see [Prefix rules](#prefix-rules)) so unrelated accounts,
+   markets, networks, and sources are untouched.
+4. **Keep RPC and indexer keys separate.** Use `queryKeys.*` for RPC reads and
+   `indexerQueryKeys.*` for indexer reads.
+
+`changelogQueryKey` (`features/changelog/lib/changelog-client.ts`) predates the
+helper. It is public, not network-scoped, and is not part of this hierarchy.
+
+## Key shape
 
 Every canonical key begins with:
 
@@ -12,6 +34,8 @@ Every canonical key begins with:
 This makes network, venue, and source identity explicit before entity-specific
 segments. RPC and indexer representations of similar data intentionally remain
 separate because they have different consistency and catch-up semantics.
+
+### Migration map
 
 | Previous producer/key | Canonical family | Notes |
 | --- | --- | --- |
