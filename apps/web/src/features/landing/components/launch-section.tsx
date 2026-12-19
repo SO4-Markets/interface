@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ViewportReveal } from "../viewport-reveal"
+import { ViewportReveal } from "@/shared/components/ViewportReveal"
 import { externalLinkProps } from "@/shared/lib/external-link"
 
 // GMX's LaunchSection is a grid of separate chains it deploys to. SO4 is

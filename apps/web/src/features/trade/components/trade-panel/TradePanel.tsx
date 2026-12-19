@@ -15,14 +15,10 @@ import { useTokenPrices } from "../../hooks/useTokenPrices"
 import { useTradeFees } from "../../hooks/useTradeFees"
 import { useMarketRiskParams } from "../../hooks/useMarketRiskParams"
 import { usePositions } from "../../hooks/usePositions"
-import { useTokenBalances } from "../../../wallet/hooks/useTokenBalances"
-// NB: useTokenBalances is also consumed here (not only in TradeInputs) to
-// validate the entered amount against the wallet balance before submit.
 import { sizeFromCollateralAndLeverage } from "../../lib/trade-math"
-import { getToken } from "../../data/tokens"
 import { clampLeverage, estimatePositionRisk } from "../../lib/risk"
 import { EXECUTION_SUPPORT } from "../../lib/execution-support"
-import { SizePresets } from "./SizePresets"
+import { TradeInputs } from "./TradeInputs"
 import { TradeInfoRows } from "./TradeInfoRows"
 import { ConfirmationDialog } from "./ConfirmationDialog"
 import { ApplyReferralCodePrompt } from "./ApplyReferralCodePrompt"
@@ -30,16 +26,9 @@ import { LeverageSlider } from "./LeverageSlider"
 import { SlippageTolerancePopover } from "./SlippageTolerancePopover"
 import type { TradeMode, TradeType, useTradeState } from "../../hooks/useTradeState"
 import { explorerTxUrl } from "@/app/config/network"
-import { NumberInput } from "@/shared/components/NumberInput"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
-import { TokenIcon } from "@/shared/components/TokenIcon"
-import { formatSorobanAmount, toSorobanAmount } from "@/shared/lib/bignum"
-import { formatAddress } from "@/shared/lib/format"
-import {
-  validateAmount,
-  validateBalance,
-  validatePrice,
-} from "@/lib/input-validation"
+import { validatePrice } from "@/lib/input-validation"
+import { formatTokenLabel } from "./format-token-label"
 
 type TradeController = ReturnType<typeof useTradeState>
 
@@ -285,8 +274,7 @@ export function TradePanel({ trade }: TradePanelProps) {
           <span className="font-medium">Advanced options</span>
           <button
             type="button"
-            className="text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-            className="touch-target inline-flex items-center justify-center px-2 text-xs font-medium text-primary hover:text-primary/80"
+            className="touch-target inline-flex items-center justify-center px-2 text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
             onClick={() => trade.setAdvanced({ advancedDisplay: !advanced.advancedDisplay })}
           >
             {advanced.advancedDisplay ? "Hide" : "Show"}
@@ -375,125 +363,3 @@ export function TradePanel({ trade }: TradePanelProps) {
   )
 }
 
-// ── Pay / Receive inputs ─────────────────────────────────────────────────────
-
-function TradeInputs({
-  trade,
-  onValidationChange,
-}: {
-  trade: TradeController
-  onValidationChange: (error: string | null) => void
-}) {
-  const { fromAmount, fromTokenAddress, toTokenAddress, collateralAddress, tradeFlags, setFromAmount, switchTokens } = trade
-  const { getMidPrice } = useTokenPrices()
-  const { data: balances } = useTokenBalances()
-  const [amountValidationError, setAmountValidationError] = useState<string | null>(null)
-
-  const activeInputTokenAddress = tradeFlags.isSwap ? fromTokenAddress : collateralAddress!
-  const fromPrice = getMidPrice(activeInputTokenAddress)
-  const fromUsd = parseFloat(fromAmount || "0") * fromPrice
-  const inputToken = getToken(activeInputTokenAddress)
-  const walletBalance = balances?.[inputToken?.symbol ?? activeInputTokenAddress]
-  const fromTokenLabel = formatTokenLabel(activeInputTokenAddress)
-  const toTokenLabel = formatTokenLabel(toTokenAddress)
-
-  const handleAmountChange = (value: string) => {
-    setFromAmount(value)
-    let error: string | null = null
-    if (value) {
-      error = validateAmount(value, { maxAmount: walletBalance }).error
-      if (!error && walletBalance !== undefined) {
-        error = validateBalance(parseFloat(value), walletBalance).error
-      }
-    }
-    setAmountValidationError(error)
-    onValidationChange(error)
-  }
-
-  function handleFill(percent: number) {
-    if (walletBalance === undefined) return
-    const decimals = inputToken?.decimals ?? 7
-    const balance = toSorobanAmount(walletBalance, decimals)
-    handleAmountChange(formatSorobanAmount(balance * BigInt(percent) / 100n, decimals))
-  }
-
-  return (
-    <div className="mt-3 min-w-0 space-y-2">
-      {/* Pay */}
-      <div className="space-y-1">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <label className="text-xs text-muted-foreground">
-            {tradeFlags.isSwap ? "Pay" : "Collateral"}
-          </label>
-          {walletBalance !== undefined && (
-            <span className="min-w-0 text-right text-xs text-muted-foreground">
-              Balance:{" "}
-              <span className="font-mono font-medium text-foreground [overflow-wrap:anywhere]">
-                {walletBalance.toLocaleString(undefined, { maximumFractionDigits: 6 })}{" "}
-                {fromTokenLabel}
-              </span>
-            </span>
-          )}
-        </div>
-        <NumberInput
-          value={fromAmount}
-          onValueChange={handleAmountChange}
-          placeholder="0.00"
-          className="font-mono text-sm"
-          onMax={walletBalance !== undefined ? () => {
-            const maxStr = walletBalance.toString()
-            handleAmountChange(maxStr)
-          } : undefined}
-          usdValue={fromUsd > 0 ? fromUsd : undefined}
-        />
-        {amountValidationError && (
-          <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{amountValidationError}</p>
-        )}
-      </div>
-
-      {/* Size quick-fill buttons */}
-      {walletBalance !== undefined && walletBalance > 0 && (
-        <SizePresets onFill={handleFill} />
-        <div className="flex flex-wrap gap-2 pt-1 sm:gap-1">
-          {[0.25, 0.5, 0.75, 1].map((pct) => (
-            <Button
-              key={pct}
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => handleFill(pct)}
-              className="touch-target shrink-0 text-xs"
-            >
-              {pct === 1 ? "Max" : `${Math.round(pct * 100)}%`}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {/* Swap arrow */}
-      {tradeFlags.isSwap && (
-        <button
-          type="button"
-          aria-label="Switch pay and receive tokens"
-          onClick={switchTokens}
-          className="touch-target mx-auto flex size-6 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
-        >
-          ↕
-        </button>
-      )}
-
-      {/* Receive / Index token label */}
-      <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
-        <span className="shrink-0 text-muted-foreground">{tradeFlags.isSwap ? "Receive" : "Market"}</span>
-        <span className="flex min-w-0 items-center justify-end gap-1.5 font-medium">
-          <TokenIcon symbol={toTokenLabel.replace(/^T/, "")} size={16} />
-          <span className="min-w-0 truncate">{toTokenLabel}/USD</span>
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function formatTokenLabel(value: string): string {
-  return getToken(value)?.symbol ?? formatAddress(value)
-}

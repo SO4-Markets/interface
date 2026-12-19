@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { ThemeProvider } from "@/ui/theme-provider"
+import { ThemeProvider } from "@workspace/ui/components/theme-provider"
 
 // ── Shared mocks ────────────────────────────────────────────
 // Navbar pulls in ConnectButton → @creit.tech/stellar-wallets-kit → crashes in test

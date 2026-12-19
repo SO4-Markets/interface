@@ -2,16 +2,16 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import "../styles/landing.css"
 
-import { HeaderMenu } from "../ui/landing/header-menu"
-import { HeroSection } from "../ui/landing/hero-section"
-import { OrderbookPreview } from "../ui/landing/orderbook-preview"
-import { LaunchSection } from "../ui/landing/launch-section"
-import { LiquiditySection } from "../ui/landing/liquidity-section"
-import { SponsorsSection } from "../ui/landing/sponsors-section"
-import { ProgramCards } from "../ui/landing/program-cards"
-import { FaqSection } from "../ui/landing/faq-section"
-import { RoadmapSection } from "../ui/landing/roadmap-section"
-import { SocialSection } from "../ui/landing/social-section"
+import { HeaderMenu } from "../features/landing/components/header-menu"
+import { HeroSection } from "../features/landing/components/hero-section"
+import { OrderbookPreview } from "../features/landing/components/orderbook-preview"
+import { LaunchSection } from "../features/landing/components/launch-section"
+import { LiquiditySection } from "../features/landing/components/liquidity-section"
+import { SponsorsSection } from "../features/landing/components/sponsors-section"
+import { ProgramCards } from "../features/landing/components/program-cards"
+import { FaqSection } from "../features/landing/components/faq-section"
+import { RoadmapSection } from "../features/landing/components/roadmap-section"
+import { SocialSection } from "../features/landing/components/social-section"
 import {
   jsonLdScript,
   organizationJsonLd,

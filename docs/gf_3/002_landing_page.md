@@ -8,7 +8,7 @@ tokens) and the issues in [`grantforx_issues.md`](./grantforx_issues.md).
 - **Pinned commit:** `e27759a2835c7dc2197f41b6a6043bf07b935621` (all links below use it)
 - **Live reference:** <https://gmx.io>
 - **Entry point:** [`landing/src/pages/Home/Home.tsx`](https://github.com/gmx-io/gmx-interface/blob/e27759a2835c7dc2197f41b6a6043bf07b935621/landing/src/pages/Home/Home.tsx)
-- **SO4 target:** `apps/web/src/routes/index.tsx` + `apps/web/src/ui/landing/*`
+- **SO4 target:** `apps/web/src/routes/index.tsx` + `apps/web/src/features/landing/components/*`
   (Vite + TanStack Router — not Next.js, not react-router)
 
 ## Page anatomy
@@ -37,7 +37,7 @@ Body wrapper (`App.tsx`): `overflow-hidden proportional-nums text-white`.
 
 ## Section map: GMX → SO4
 
-| GMX section | SO4 current (`apps/web/src/ui/landing/`) | Action |
+| GMX section | SO4 current (`apps/web/src/features/landing/components/`) | Action |
 |---|---|---|
 | HeaderMenu | `Navbar` (`variant="landing"`) | Restructure to GMX layout |
 | HeroSection | `hero.tsx` + `stats.tsx` | Replace (stats fold into hero) |

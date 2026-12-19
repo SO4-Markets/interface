@@ -219,7 +219,7 @@ Some directional properties are intentionally kept physical:
 
 ### DirectionProvider
 
-A `DirectionProvider` (in `apps/web/src/ui/direction-provider.tsx`) persists the chosen direction to `localStorage` under `so4-direction` and sets the `dir` attribute on `<html>`. It wraps the app in the provider tree alongside `ThemeProvider`.
+A `DirectionProvider` (in `packages/ui/src/components/direction-provider.tsx`) persists the chosen direction to `localStorage` under `so4-direction` and sets the `dir` attribute on `<html>`. It wraps the app in the provider tree alongside `ThemeProvider`.
 
 ### RTL gallery fixture
 

@@ -42,6 +42,21 @@ describe("ENV startup validation (#243)", () => {
   })
 
 
+  it("reports every missing var at once", () => {
+    const result = loadEnv({})
+    assert.equal(result.ok, false)
+    assert.equal(
+      result.message,
+      "Missing env vars: VITE_NETWORK, VITE_RPC_URL, VITE_HORIZON_URL",
+    )
+  })
+
+  it("rejects an invalid VITE_NETWORK value", () => {
+    const result = loadEnv({ ...VALID_ENV, VITE_NETWORK: "devnet" })
+    assert.equal(result.ok, false)
+    assert.match(result.message, /VITE_NETWORK/)
+  })
+
   it("loads successfully and derives values when every required var is present", () => {
     const result = loadEnv(VALID_ENV)
     assert.equal(result.ok, true)

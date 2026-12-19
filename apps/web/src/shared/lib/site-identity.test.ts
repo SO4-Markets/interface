@@ -44,7 +44,7 @@ describe("canonical product identity (#846)", () => {
     }
 
     const socialSection = readFileSync(
-      new URL("../../ui/landing/social-section.tsx", import.meta.url),
+      new URL("../../features/landing/components/social-section.tsx", import.meta.url),
       "utf8",
     )
     expect(socialSection).toContain("FOOTER_LINKS")
@@ -54,8 +54,8 @@ describe("canonical product identity (#846)", () => {
   it("does not keep the competing domain or repository links in runtime sources", () => {
     const files = [
       "../../routes/__root.tsx",
-      "../../ui/landing/roadmap-section.tsx",
-      "../../ui/landing/social-section.tsx",
+      "../../features/landing/components/roadmap-section.tsx",
+      "../../features/landing/components/social-section.tsx",
       "../../features/changelog/components/ChangelogEntry.tsx",
       "../../features/gallery/components/gallery-page.tsx",
       "../../../public/og-image.svg",

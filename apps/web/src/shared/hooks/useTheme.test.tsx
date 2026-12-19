@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { ThemeToggle } from "@/ui/theme-toggle"
-import { ThemeProvider, useTheme } from "@/ui/theme-provider"
+import { ThemeToggle } from "@workspace/ui/components/theme-toggle"
+import { ThemeProvider, useTheme } from "@workspace/ui/components/theme-provider"
 
 const STORAGE_KEY = "so4-theme"
 

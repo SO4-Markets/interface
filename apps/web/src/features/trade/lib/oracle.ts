@@ -9,101 +9,37 @@
 
 import { ENV } from "../../../app/config/env"
 import { fetchPythAttestations } from "./pyth"
-import { CONTRACTS } from "@/app/config/contracts"
-import { formatPct } from "@/shared/lib/format"
+import {
+  BINANCE_BASE,
+  BINANCE_PERIOD,
+  BINANCE_SYMBOL,
+  GMX_BASE,
+  TRACKED_SYMBOLS,
+  parseGmxPrice,
+  pctStr,
+  resolveBaseSymbol,
+} from "./oracle-symbols"
+import {
+  DUMMY_24H,
+  DUMMY_PRICES,
+  fetchPythBenchmarkCandles,
+} from "./oracle-fallbacks"
+import type {
+  CandleResponse,
+  OhlcBar,
+  PriceDelta24h,
+  TokenPrice,
+} from "./oracle-types"
 
-export type PriceSource = "pyth" | "binance" | "gmx" | "fallback"
-
-export type TokenPrice = {
-  symbol: string
-  address: string
-  minPrice: number
-  maxPrice: number
-  updatedAt: number   // ms
-  source: PriceSource
-}
-
-export type OhlcBar = {
-  time: number    // Unix timestamp (seconds)
-  open: number
-  high: number
-  low: number
-  close: number
-  volume?: number
-}
-
-export type PriceDelta24h = {
-  symbol: string
-  open: number
-  high: number
-  low: number
-  close: number
-  deltaPercentage: number
-  deltaPercentageStr: string
-}
-
-// ─── Symbol resolution ────────────────────────────────────────────────────────
-
-// Maps our test token symbols to base symbols used by external price APIs
-const TEST_TO_BASE: Record<string, string> = {
-  TWBTC: "BTC", TETH: "ETH", TXLM: "XLM", TUSDC: "USDC",
-}
-
-// Resolves any of: contract address, test symbol (TWBTC), or base symbol (BTC)
-// → always returns the base symbol (BTC, ETH, XLM, USDC)
-function resolveBaseSymbol(symbolOrAddress: string): string {
-  // Already a base symbol
-  if (BINANCE_SYMBOL[symbolOrAddress]) return symbolOrAddress
-  // Test token symbol (TWBTC → BTC)
-  if (TEST_TO_BASE[symbolOrAddress]) return TEST_TO_BASE[symbolOrAddress]
-  // Contract address — map via CONTRACTS token addresses
-  const addrMap: Record<string, string> = {
-    [CONTRACTS.tokens.twbtc]: "BTC",
-    [CONTRACTS.tokens.teth]:  "ETH",
-    [CONTRACTS.tokens.txlm]:  "XLM",
-    [CONTRACTS.tokens.tusdc]: "USDC",
-  }
-  return addrMap[symbolOrAddress] ?? symbolOrAddress
-}
-
-// ─── Symbol / period mappings ────────────────────────────────────────────────
-
-export const BINANCE_SYMBOL: Record<string, string> = {
-  BTC: "BTCUSDT",
-  ETH: "ETHUSDT",
-  XLM: "XLMUSDT",
-  USDC: "USDCUSDT",
-}
-
-export const BINANCE_PERIOD: Record<string, string> = {
-  "1m": "1m",
-  "5m": "5m",
-  "15m": "15m",
-  "1h": "1h",
-  "4h": "4h",
-  "1D": "1d",
-}
-
-const BINANCE_BASE = "https://api.binance.com"
-const GMX_BASE = ENV.ORACLE_URL
-
-const TRACKED_SYMBOLS = ["BTC", "ETH", "XLM", "USDC"] as const
-
-// GMX v2 price decimals: rawPrice = usdPrice × 10^(30 − tokenDecimals)
-const TOKEN_DECIMALS: Record<string, number> = {
-  BTC: 8, ETH: 18, XLM: 7, USDC: 6, USDT: 6,
-}
-
-function parseGmxPrice(raw: string, symbol: string): number {
-  const scaleDec = 30 - (TOKEN_DECIMALS[symbol] ?? 18)
-  if (scaleDec <= 0) return parseFloat(raw)
-  const padded = raw.padStart(scaleDec + 1, "0")
-  return parseFloat(`${padded.slice(0, -scaleDec)}.${padded.slice(-scaleDec)}`)
-}
-
-function pctStr(pct: number): string {
-  return formatPct(pct)
-}
+export { BINANCE_PERIOD, BINANCE_SYMBOL, fetchPythBenchmarkCandles }
+export type {
+  CandleResponse,
+  CandleSeriesType,
+  OhlcBar,
+  PriceDelta24h,
+  PriceSource,
+  TokenPrice,
+} from "./oracle-types"
 
 // ─── Binance display fallback ─────────────────────────────────────────────────
 
@@ -207,17 +143,6 @@ export async function fetchTokenPrices(): Promise<Array<TokenPrice>> {
   } catch {
     return DUMMY_PRICES
   }
-}
-
-export type CandleSeriesType = "execution" | "oracle_reference"
-
-export type CandleResponse = {
-  candles: Array<OhlcBar>
-  sourceType: CandleSeriesType
-  venueName: string
-  symbol: string
-  period: string
-  network: string
 }
 
 export function validateAndSortCandles(bars: Array<OhlcBar>): Array<OhlcBar> {
@@ -437,96 +362,4 @@ export async function fetch24hPriceDelta(symbol: string): Promise<PriceDelta24h 
   } catch {
     return DUMMY_24H[base] ?? null
   }
-}
-
-// ─── Pyth Benchmarks candle fallback ─────────────────────────────────────────
-
-const PYTH_BENCHMARKS_BASE = "https://benchmarks.pyth.network"
-
-const PYTH_BENCHMARKS_RESOLUTION: Record<string, string> = {
-  "1m": "1",
-  "5m": "5",
-  "15m": "15",
-  "1h": "60",
-  "4h": "240",
-  "1D": "1D",
-}
-
-const PYTH_SYMBOL: Record<string, string> = {
-  BTC: "Crypto.BTC/USD",
-  ETH: "Crypto.ETH/USD",
-  XLM: "Crypto.XLM/USD",
-  USDC: "Crypto.USDC/USD",
-}
-
-const PERIOD_SECONDS: Record<string, number> = {
-  "1m": 60,
-  "5m": 5 * 60,
-  "15m": 15 * 60,
-  "1h": 60 * 60,
-  "4h": 4 * 60 * 60,
-  "1D": 24 * 60 * 60,
-}
-
-type PythBenchmarksResponse = {
-  s: string
-  t: Array<number>
-  o: Array<number>
-  h: Array<number>
-  l: Array<number>
-  c: Array<number>
-}
-
-export async function fetchPythBenchmarkCandles(
-  symbol: string,
-  period: string,
-  limit: number,
-  signal?: AbortSignal,
-): Promise<Array<OhlcBar>> {
-  const pythSym = PYTH_SYMBOL[symbol]
-  const resolution = PYTH_BENCHMARKS_RESOLUTION[period]
-  if (!pythSym || !resolution) {
-    throw new Error(`No Pyth Benchmarks mapping for symbol=${symbol} period=${period}`)
-  }
-
-  const intervalSec = PERIOD_SECONDS[period] ?? 5 * 60
-  const to = Math.floor(Date.now() / 1000)
-  const from = to - limit * intervalSec
-
-  const params = new URLSearchParams({
-    symbol: pythSym,
-    resolution,
-    from: String(from),
-    to: String(to),
-  })
-  const res = await fetch(`${PYTH_BENCHMARKS_BASE}/v1/shims/tradingview/history?${params}`, { signal })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-
-  const json = (await res.json()) as PythBenchmarksResponse
-  if (json.s !== "ok" || !Array.isArray(json.t) || json.t.length === 0) {
-    throw new Error("Pyth Benchmarks returned no data")
-  }
-
-  return json.t.map((time, i) => ({
-    time,
-    open: json.o[i],
-    high: json.h[i],
-    low: json.l[i],
-    close: json.c[i],
-  }))
-}
-
-// ─── Fallback dummy data ─────────────────────────────────────────────────────
-
-const DUMMY_PRICES: Array<TokenPrice> = [
-  { symbol: "BTC",  address: "BTC",  minPrice: 80_000,  maxPrice: 80_050,  updatedAt: Date.now(), source: "fallback" },
-  { symbol: "ETH",  address: "ETH",  minPrice: 2_300,   maxPrice: 2_302,   updatedAt: Date.now(), source: "fallback" },
-  { symbol: "XLM",  address: "XLM",  minPrice: 0.167,   maxPrice: 0.1672,  updatedAt: Date.now(), source: "fallback" },
-  { symbol: "USDC", address: "USDC", minPrice: 0.9998,  maxPrice: 1.0002,  updatedAt: Date.now(), source: "fallback" },
-]
-
-const DUMMY_24H: Record<string, PriceDelta24h> = {
-  BTC: { symbol: "BTC", open: 79_200, high: 80_500, low: 79_000, close: 80_000, deltaPercentage: 1.01, deltaPercentageStr: "+1.01%" },
-  ETH: { symbol: "ETH", open: 2_260,  high: 2_330,  low: 2_255,  close: 2_300,  deltaPercentage: 1.77, deltaPercentageStr: "+1.77%" },
-  XLM: { symbol: "XLM", open: 0.158,  high: 0.169,  low: 0.157,  close: 0.167,  deltaPercentage: 5.70, deltaPercentageStr: "+5.70%" },
 }

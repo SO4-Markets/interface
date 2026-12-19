@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ViewportReveal } from "../viewport-reveal"
+import { ViewportReveal } from "@/shared/components/ViewportReveal"
 import { PoolCard } from "./pool-card"
 import { useLandingStats } from "./use-landing-stats"
 import { cleanFormatUsd } from "./utils/formatters"

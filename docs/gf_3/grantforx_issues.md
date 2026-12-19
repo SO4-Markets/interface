@@ -43,7 +43,7 @@ Reference tailwind config:
   table in `001_theme_update.md` §8.2 (surfaces, text roles, border, primary, ring,
   accent, sidebar, chart aliases) — semantic tokens referencing the `gmx-*` palette.
 - Make the landing page route (`apps/web/src/routes/index.tsx` and
-  `apps/web/src/ui/landing/*`) always render the dark palette regardless of the
+  `apps/web/src/features/landing/components/*`) always render the dark palette regardless of the
   user's theme setting (GMX's landing is dark-only), without leaking the override
   into app routes.
 - Switch the landing font to `var(--font-landing-sans)` (Archivo) and apply the
@@ -97,7 +97,7 @@ perfection is GF3-003.
 
 **Scope**
 
-- Rebuild `apps/web/src/ui/landing/*` into GMX's nine sections (rename/replace the
+- Rebuild `apps/web/src/features/landing/components/*` into GMX's nine sections (rename/replace the
   existing `hero/stats/features/markets/how-it-works/infrastructure/final-cta/footer`
   set per the section map in `002_landing_page.md`), composed from
   `apps/web/src/routes/index.tsx`.

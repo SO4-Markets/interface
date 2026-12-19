@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { Button } from "@workspace/ui/components/button"
-import { ThemeToggle } from "./theme-toggle"
+import { ThemeToggle } from "@workspace/ui/components/theme-toggle"
 import {
   HamburgerButton,
   SiteLogo,

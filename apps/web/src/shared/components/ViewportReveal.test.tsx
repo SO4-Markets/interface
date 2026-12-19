@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, render, screen } from "@testing-library/react"
 
-import { ViewportReveal } from "./viewport-reveal"
+import { ViewportReveal } from "./ViewportReveal"
 import { supportsViewTimeline } from "@/lib/supports-view-timeline"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 
