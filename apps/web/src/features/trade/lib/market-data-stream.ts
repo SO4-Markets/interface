@@ -103,6 +103,7 @@ type BinanceKlineMsg = {
     h: string
     l: string
     c: string
+    i?: string
   }
 }
 
@@ -572,7 +573,12 @@ class SharedMarketSubscription {
       close: parseFloat(k.c),
     }
 
-    for (const [period, subs] of this.klineSubscribers.entries()) {
+    const matchingPeriod = Object.entries(BINANCE_PERIOD).find(([, interval]) => interval === k.i)?.[0]
+    if (!matchingPeriod) return
+    const subs = this.klineSubscribers.get(matchingPeriod)
+    if (!subs) return
+    {
+      const period = matchingPeriod
       this.liveBars.set(period, bar)
       for (const cb of subs) {
         cb(bar)
