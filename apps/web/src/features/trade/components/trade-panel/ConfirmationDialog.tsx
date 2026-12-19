@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -13,10 +13,6 @@ import { createSwapOrder, sendBatchOrderTxn } from "../../lib/stellar"
 import { formatUsd } from "../../lib/trade-math"
 import { useTradeFees } from "../../hooks/useTradeFees"
 import { getEstimatedEntryPrice, getPriceImpactPct } from "../../lib/pricing"
-import {
-  toCreateOrderParams,
-  toDecreaseOrderParams,
-} from "../../lib/order-encoding"
 import { fetchFeeConfig } from "../../lib/data-store"
 import { activeQueryNetwork, queryKeys } from "../../lib/query-keys"
 import { clampLeverage } from "../../lib/risk"
@@ -27,15 +23,12 @@ import { validateExecutionRequest } from "../../lib/execution-support"
 import { PositionChangeSummary } from "./PositionChangeSummary"
 import type { Position } from "../../hooks/usePositions"
 import type { DecreaseOrderParams, IncreaseOrderParams } from "../../lib/stellar"
+import { useConfirmationStaleness } from "./useConfirmationStaleness"
+import { useNetworkFeeEstimate } from "./useNetworkFeeEstimate"
+import { ConfirmationRow } from "./ConfirmationRow"
 import type { useTradeState } from "../../hooks/useTradeState"
 import { ENV } from "@/app/config/env"
-import {
-  buildBatchOrderTransaction,
-  buildCreateOrderTransaction,
-  parseSorobanError,
-} from "@/lib/contracts"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
-import { estimateFee } from "@/lib/soroban/simulate"
 import { formatAddress } from "@/shared/lib/format"
 
 type Props = {
@@ -61,20 +54,7 @@ export function ConfirmationDialog({
   liquidationPrice,
 }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [networkFee, setNetworkFee] = useState<string | null>(null)
-  const [estimateError, setEstimateError] = useState<string | null>(null)
-  const [estimatingFee, setEstimatingFee] = useState(false)
   const account = useWalletStore((state: { address: string | null }) => state.address)
-
-  // OB-077: Track input snapshot to detect material changes requiring review
-  const inputSnapshotRef = useRef<{
-    sizeUsd: number
-    entryPrice: number
-    leverage: number
-    triggerPrice: string
-    collateralAmount: string
-  } | null>(null)
-  const [isStale, setIsStale] = useState(false)
 
   const {
     tradeFlags,
@@ -126,40 +106,14 @@ export function ConfirmationDialog({
       : null
   const executionValidation = validateExecutionRequest({ attachedOrders: sidecarOrders })
 
-  // OB-077: Detect material input changes that invalidate the preview
-  useEffect(() => {
-    if (!open) {
-      inputSnapshotRef.current = null
-      setIsStale(false)
-      return
-    }
-
-    const currentInputs = {
-      sizeUsd,
-      entryPrice,
-      leverage,
-      triggerPrice,
-      collateralAmount: fromAmount,
-    }
-
-    if (!inputSnapshotRef.current) {
-      // First open — capture snapshot
-      inputSnapshotRef.current = currentInputs
-      setIsStale(false)
-    } else {
-      // Check for material changes (>1% for prices/size, exact match for others)
-      const prev = inputSnapshotRef.current
-      const sizeChanged = Math.abs(currentInputs.sizeUsd - prev.sizeUsd) / Math.max(prev.sizeUsd, 1) > 0.01
-      const priceChanged = Math.abs(currentInputs.entryPrice - prev.entryPrice) / Math.max(prev.entryPrice, 1) > 0.01
-      const leverageChanged = currentInputs.leverage !== prev.leverage
-      const triggerChanged = currentInputs.triggerPrice !== prev.triggerPrice
-      const collateralChanged = currentInputs.collateralAmount !== prev.collateralAmount
-
-      if (sizeChanged || priceChanged || leverageChanged || triggerChanged || collateralChanged) {
-        setIsStale(true)
-      }
-    }
-  }, [open, sizeUsd, entryPrice, leverage, triggerPrice, fromAmount])
+  const isStale = useConfirmationStaleness({
+    open,
+    sizeUsd,
+    entryPrice,
+    leverage,
+    triggerPrice,
+    collateralAmount: fromAmount,
+  })
 
   const sidecarCreateOrders = useMemo((): Array<DecreaseOrderParams> => {
     if (!account || sidecarOrders.length === 0) return []
@@ -189,72 +143,23 @@ export function ConfirmationDialog({
     entryPrice,
   ])
 
-  useEffect(() => {
-    if (!open || !account || tradeFlags.isSwap) return
-
-    const run = async () => {
-      setEstimatingFee(true)
-      setEstimateError(null)
-      try {
-        const parentOrder: IncreaseOrderParams = {
-          account,
-          marketAddress: tradeState.marketAddress,
-          collateralToken: collateralAddress!,
-          collateralAmount: Number(fromAmount),
-          sizeDeltaUsd: sizeUsd,
-          isLong: tradeFlags.isLong,
-          acceptablePrice: acceptablePrice ?? entryPrice,
-          triggerPrice: tradeFlags.isMarket
-            ? undefined
-            : Number(triggerPrice) || estimatedEntryPrice || acceptablePrice || entryPrice,
-          orderType: tradeFlags.isMarket ? "MarketIncrease" : "LimitIncrease",
-          leverage: effectiveLeverage,
-        }
-
-        const tx = sidecarCreateOrders.length
-          ? await buildBatchOrderTransaction(account, [
-              {
-                actionType: "createOrder",
-                orderParams: toCreateOrderParams(parentOrder),
-                cancelKey: null,
-              },
-              ...sidecarCreateOrders.map((order) => ({
-                actionType: "createOrder" as const,
-                orderParams: toDecreaseOrderParams(order),
-                cancelKey: null,
-              })),
-            ])
-          : await buildCreateOrderTransaction(
-              toCreateOrderParams(parentOrder)
-            )
-
-        const fee = await estimateFee(tx)
-        setNetworkFee(fee.total)
-      } catch (error) {
-        setEstimateError(parseSorobanError(error))
-      } finally {
-        setEstimatingFee(false)
-      }
-    }
-
-    void run()
-  }, [
+  const { networkFee, estimateError, estimatingFee } = useNetworkFeeEstimate({
     open,
     account,
-    tradeFlags.isSwap,
-    tradeState.marketAddress,
+    isSwap: tradeFlags.isSwap,
+    marketAddress: tradeState.marketAddress,
     collateralAddress,
     fromAmount,
     sizeUsd,
-    tradeFlags.isLong,
-    tradeFlags.isMarket,
+    isLong: tradeFlags.isLong,
+    isMarket: tradeFlags.isMarket,
     triggerPrice,
     effectiveLeverage,
     estimatedEntryPrice,
     acceptablePrice,
     entryPrice,
     sidecarCreateOrders,
-  ])
+  })
 
   async function handleConfirm() {
     // OB-077: Prevent rapid double-clicks from creating duplicate orders
@@ -355,30 +260,30 @@ export function ConfirmationDialog({
                   fill={tradeFlags.isMarket ? estimatedEntryPrice : Number(triggerPrice)}
                   mark={entryPrice} long={tradeFlags.isLong}
                   maintenance={marketRisk.params?.maintenanceMarginRateBps ?? null} />}
-              <Row label="Size" value={formatUsd(sizeUsd)} />
+              <ConfirmationRow label="Size" value={formatUsd(sizeUsd)} />
               {maxPositionError && (
                 <p className="break-words text-xs text-red-500">{maxPositionError}</p>
               )}
-              <Row label="Leverage" value={`${effectiveLeverage}x`} />
-              <Row
+              <ConfirmationRow label="Leverage" value={`${effectiveLeverage}x`} />
+              <ConfirmationRow
                 label="Entry price"
                 value={
                   estimatedEntryPrice !== null && estimatedEntryPrice > 0 ? formatUsd(estimatedEntryPrice) : "Unavailable"
                 }
               />
               {!tradeFlags.isMarket && (
-                <Row label="Limit trigger" value="Not guaranteed to fill" />
+                <ConfirmationRow label="Limit trigger" value="Not guaranteed to fill" />
               )}
-              <Row
+              <ConfirmationRow
                 label="Price impact"
                 value={priceImpactPct !== null ? formatPrecisePct(priceImpactPct) : "Unavailable"}
                 highlight={priceImpactPct !== null && Math.abs(priceImpactPct) > 0.5}
               />
-              <Row
+              <ConfirmationRow
                 label="Liquidation estimate"
                 value={liquidationPrice !== null && liquidationPrice > 0 ? formatUsd(liquidationPrice) : "Unavailable"}
               />
-              <Row
+              <ConfirmationRow
                 label="Network fee"
                 value={
                   estimatingFee
@@ -388,7 +293,7 @@ export function ConfirmationDialog({
                         : "Unavailable"
                 }
               />
-              <Row
+              <ConfirmationRow
                 label="Execution fee estimate"
                 value={typeof fees.executionFeeXlm === "number" ? formatPreciseXlm(fees.executionFeeXlm) : "Unavailable"}
               />
@@ -420,12 +325,12 @@ export function ConfirmationDialog({
               )}
             </>
           )}
-          <Row
+          <ConfirmationRow
             label="Collateral"
             value={`${fromAmount || "0"} ${formatAddress(collateralAddress!)}`}
           />
           <div className="border-t border-border pt-1.5">
-            <Row label="Total fees" value={fees.totalFeesUsd !== null ? formatPreciseUsd(fees.totalFeesUsd) : "Unavailable"} bold />
+            <ConfirmationRow label="Total fees" value={fees.totalFeesUsd !== null ? formatPreciseUsd(fees.totalFeesUsd) : "Unavailable"} bold />
           </div>
         </div>
 
@@ -480,23 +385,3 @@ export function ConfirmationDialog({
   )
 }
 
-function Row({
-  label,
-  value,
-  bold,
-  highlight,
-}: {
-  label: string
-  value: string
-  bold?: boolean
-  highlight?: boolean
-}) {
-  return (
-    <div className={`flex min-w-0 items-center justify-between gap-2 ${bold ? "font-medium" : ""}`}>
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className={`min-w-0 truncate text-right ${highlight ? "text-red-500" : ""}`} title={value}>
-        {value}
-      </span>
-    </div>
-  )
-}

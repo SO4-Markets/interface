@@ -4,7 +4,7 @@ A shared React component library with accessible UI primitives built with Tailwi
 
 ## Components
 
-All components are located in `src/components/` and exported through the package's export map in `package.json`.
+All components are located in `src/components/` and exported through the package's export map in `package.json`. Reusable app-wide providers and controls such as `theme-provider`, `direction-provider`, and `theme-toggle` also live here. App-specific navigation and feature UI do not belong in this package; see [`apps/web/src/ui/README.md`](../../apps/web/src/ui/README.md) for the boundary.
 
 - **Button** - Versatile button component with multiple variants and sizes
 - **Input** - Text input field with support for invalid states

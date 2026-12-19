@@ -2,9 +2,8 @@
  * apps/web/src/app/config/env.ts
  *
  * Single source of truth for every VITE_ environment variable.
- * Evaluated at module-load time — a missing required var throws
- * "Missing env var: VITE_X" before any component renders, so
- * mis-configured deployments fail loudly.
+ * Evaluated at module-load time — every missing or invalid var is reported
+ * before any component renders, so mis-configured deployments fail loudly.
  *
  * Usage:
  *   import { ENV } from "@/app/config/env"
@@ -12,24 +11,37 @@
  *   console.log(ENV.RPC_URL)                   // RPC URL endpoint
  */
 
+import { z } from "zod"
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Internal helpers
+// Schema
 // ─────────────────────────────────────────────────────────────────────────────
 
-function requireEnv(value: string | undefined, name: string): string {
-  if (!value) throw new Error(`Missing env var: ${name}`)
-  return value
-}
+const rawEnvSchema = z.object({
+  VITE_NETWORK: z.enum(["testnet", "mainnet"]),
+  VITE_RPC_URL: z.string().min(1),
+  VITE_HORIZON_URL: z.string().min(1),
+  VITE_ORACLE_URL: z.string().default("https://arbitrum-api.gmxinfra.io"),
+  VITE_PYTH_HERMES_URL: z.string().default("/api/pyth"),
+  VITE_INDEXER_GRAPHQL_URL: z.string().default(""),
+})
 
-function optionalEnv(value: string | undefined, fallback = ""): string {
-  return value ?? fallback
+type RawEnvKey = keyof z.input<typeof rawEnvSchema>
+
+const rawEnv: Record<RawEnvKey, string | undefined> = {
+  VITE_NETWORK: import.meta.env.VITE_NETWORK,
+  VITE_RPC_URL: import.meta.env.VITE_RPC_URL,
+  VITE_HORIZON_URL: import.meta.env.VITE_HORIZON_URL,
+  VITE_ORACLE_URL: import.meta.env.VITE_ORACLE_URL,
+  VITE_PYTH_HERMES_URL: import.meta.env.VITE_PYTH_HERMES_URL,
+  VITE_INDEXER_GRAPHQL_URL: import.meta.env.VITE_INDEXER_GRAPHQL_URL,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type Network = "testnet" | "mainnet"
+export type Network = z.infer<typeof rawEnvSchema>["VITE_NETWORK"]
 
 export type Env = {
   NETWORK: Network
@@ -41,29 +53,48 @@ export type Env = {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ENV — evaluated once at startup
+// ENV — validated once at startup
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const ENV: Env = {
-  NETWORK: requireEnv(import.meta.env.VITE_NETWORK, "VITE_NETWORK") as Network,
+const parsed = rawEnvSchema.safeParse(rawEnv)
 
-  RPC_URL: requireEnv(import.meta.env.VITE_RPC_URL, "VITE_RPC_URL"),
+if (!parsed.success) {
+  const missing = new Set<string>()
+  const invalid: Array<string> = []
 
-  HORIZON_URL: requireEnv(import.meta.env.VITE_HORIZON_URL, "VITE_HORIZON_URL"),
+  for (const issue of parsed.error.issues) {
+    const key = String(issue.path[0])
+    const value = rawEnv[key as RawEnvKey]
+    if (!value) {
+      missing.add(key)
+    } else {
+      invalid.push(`${key}: ${issue.message}`)
+    }
+  }
 
-  ORACLE_URL: optionalEnv(
-    import.meta.env.VITE_ORACLE_URL,
-    "https://arbitrum-api.gmxinfra.io",
-  ),
+  const messages: Array<string> = []
+  if (missing.size > 0) {
+    const keys = [...missing]
+    messages.push(
+      keys.length === 1
+        ? `Missing env var: ${keys[0]}`
+        : `Missing env vars: ${keys.join(", ")}`,
+    )
+  }
+  if (invalid.length > 0) {
+    messages.push(`Invalid env vars: ${invalid.join("; ")}`)
+  }
 
-  PYTH_HERMES_URL: optionalEnv(
-    import.meta.env.VITE_PYTH_HERMES_URL,
-    "/api/pyth",
-  ),
-
-  INDEXER_GRAPHQL_URL: optionalEnv(
-    import.meta.env.VITE_INDEXER_GRAPHQL_URL,
-    "",
-  ),
+  throw new Error(messages.join(". "))
 }
 
+const env = parsed.data
+
+export const ENV: Env = {
+  NETWORK: env.VITE_NETWORK,
+  RPC_URL: env.VITE_RPC_URL,
+  HORIZON_URL: env.VITE_HORIZON_URL,
+  ORACLE_URL: env.VITE_ORACLE_URL,
+  PYTH_HERMES_URL: env.VITE_PYTH_HERMES_URL,
+  INDEXER_GRAPHQL_URL: env.VITE_INDEXER_GRAPHQL_URL,
+}

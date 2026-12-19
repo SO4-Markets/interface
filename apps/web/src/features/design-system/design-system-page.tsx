@@ -22,7 +22,7 @@ import {
 } from "@workspace/ui/components/table"
 import { Heading, Text } from "@workspace/ui/components/text"
 import { Separator } from "@workspace/ui/components/separator"
-import { useTheme } from "@/ui/theme-provider"
+import { useTheme } from "@workspace/ui/components/theme-provider"
 
 function ComponentSection({
   title,

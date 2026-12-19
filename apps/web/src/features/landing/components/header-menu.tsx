@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { useFocusTrap } from "@workspace/ui/hooks/use-focus-trap"
-import { HamburgerButton, SiteLogo, useMobileMenu } from "../nav/primitives"
+import { HamburgerButton, SiteLogo, useMobileMenu } from "@/ui/nav/primitives"
 import { useScrollHeader } from "@/shared/hooks/useScrollHeader"
 import { externalLinkProps } from "@/shared/lib/external-link"
 import { SOCIAL_URLS } from "@/shared/lib/site-identity"

@@ -38,7 +38,7 @@ if (entries.length !== landing.size)
 const output = `// Generated from apps/docs/content/resources/faq.mdx. Do not edit.\nexport const LANDING_FAQS = ${JSON.stringify(entries, null, 2)} as const\n`
 const target = resolve(
   import.meta.dir,
-  "../../web/src/ui/landing/faq.generated.ts",
+  "../../web/src/features/landing/components/faq.generated.ts",
 )
 
 if (process.argv.includes("--check")) {

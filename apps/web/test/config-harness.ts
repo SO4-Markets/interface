@@ -29,7 +29,12 @@ export const VALID_ENV: Record<string, string> = {
 }
 
 /** Every VITE_ key this harness ever touches (used to scrub inherited env). */
-const ALL_VITE_KEYS = [...Object.keys(VALID_ENV), "VITE_ORACLE_URL"]
+const ALL_VITE_KEYS = [
+  ...Object.keys(VALID_ENV),
+  "VITE_ORACLE_URL",
+  "VITE_PYTH_HERMES_URL",
+  "VITE_INDEXER_GRAPHQL_URL",
+]
 
 /**
  * Run a snippet in a fresh Bun subprocess with a controlled env.

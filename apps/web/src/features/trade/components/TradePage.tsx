@@ -30,7 +30,7 @@ import { saveReferralCode } from "@/lib/contracts"
 import { validateReferralCode } from "@/features/referrals/lib/referrals"
 import { useAppFocusRecovery } from "@/shared/hooks/useAppFocusRecovery"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
-import { useTheme } from "@/ui/theme-provider"
+import { useTheme } from "@workspace/ui/components/theme-provider"
 import { formatSortParam, parseSortParam } from "@/shared/lib/table-sort"
 
 const tradeRoute = getRouteApi("/trade")

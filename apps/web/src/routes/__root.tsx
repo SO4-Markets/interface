@@ -31,6 +31,7 @@ import { ConnectivityStatusBanner } from "../shared/components/ConnectivityStatu
 import { useCspNonce } from "../shared/lib/csp-nonce"
 import { installWebVitalsReporting } from "@/features/observability/lib/web-vitals"
 import { TransactionActivityCenter } from "@/features/trade/components/TransactionActivityCenter"
+import { ErrorPage } from "../app/error-page"
 
 const TITLE = `${SITE_NAME} · ${SITE_TAGLINE}`
 const DESCRIPTION = SITE_DESCRIPTION
@@ -131,9 +132,20 @@ export const Route = createRootRoute({
     ],
   }),
   notFoundComponent: NotFoundPage,
+  errorComponent: RootErrorPage,
   component: RootComponent,
   shellComponent: RootDocument,
 })
+
+function RootErrorPage({
+  error,
+  reset,
+}: {
+  error: unknown
+  reset: () => void
+}) {
+  return <ErrorPage error={error} reset={reset} />
+}
 
 const NOT_FOUND_DESTINATIONS = [
   { label: "Markets", description: "Find a market to trade", to: "/trade" },

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { axe } from "vitest-axe"
 
 import { AppearanceSettingsPanel } from "./appearance-settings-panel"
-import { ThemeProvider } from "./theme-provider"
+import { ThemeProvider } from "@workspace/ui/components/theme-provider"
 
 // Mock localStorage
 const localStorageMock = (() => {
