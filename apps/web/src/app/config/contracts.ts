@@ -8,8 +8,9 @@
  * directly from ENV or import.meta.env.
  *
  * Optional contracts (stakingRouter, glvRouter, vestingRouter) will be
- * an empty string when not yet deployed.  Code that uses them must guard:
- *   if (!CONTRACTS.stakingRouter) throw new Error("Staking not deployed")
+ * an empty string when not yet deployed.  Code that depends on them must go
+ * through the flags in ./features (isFeatureEnabled / requireFeatureContract)
+ * instead of testing the address itself.
  */
 
 import { getContractAddresses } from "@workspace/contracts"

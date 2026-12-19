@@ -9,7 +9,7 @@ import type {
 
 import { prepareAndSign } from "@/lib/soroban/tx-builder"
 import { getQueryClient } from "@/app/providers/QueryProvider"
-import { CONTRACTS } from "@/app/config/contracts"
+import { requireFeatureContract } from "@/app/config/features"
 import { NETWORK } from "@/app/config/network"
 import { queryKeys } from "@/shared/lib/query-keys"
 import { submitTx } from "@/shared/hooks/useTxSubmit"
@@ -20,12 +20,8 @@ const CHAIN_ID = NETWORK.name
 let glvClient: GlvRouterClient | null = null
 
 function getGlvClient(): GlvRouterClient {
-  if (!CONTRACTS.glvRouter) {
-    throw new Error("GLV router is not deployed on this network.")
-  }
-
   glvClient ??= new GlvRouterClient({
-    contractId: CONTRACTS.glvRouter,
+    contractId: requireFeatureContract("glv"),
     networkPassphrase: NETWORK.networkPassphrase,
     rpcUrl: NETWORK.rpcUrl,
   })
