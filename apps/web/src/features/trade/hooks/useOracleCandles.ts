@@ -12,7 +12,8 @@ export function useOracleCandles(symbol: string | undefined, period: string) {
     refetchOnWindowFocus: false,
     placeholderData: (previousData, previousQuery) => {
       const previousSymbol = previousQuery?.queryKey[1]
-      if (previousSymbol && previousSymbol === symbol) {
+      const previousPeriod = previousQuery?.queryKey[2]
+      if (previousSymbol === symbol && previousPeriod === period) {
         return previousData
       }
       return undefined
