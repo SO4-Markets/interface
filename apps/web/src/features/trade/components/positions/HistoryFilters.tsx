@@ -1,4 +1,5 @@
 import { MARKETS } from "../../data/markets"
+import { Button } from "@workspace/ui/components/button"
 import type { HistoryTimeRange } from "../../lib/order-history"
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   onRangeChange: (range: HistoryTimeRange) => void
   stage?: string
   onStageChange?: (stage: string) => void
+  onReset?: () => void
 }
 
 const stages = [
@@ -28,6 +30,7 @@ export function HistoryFilters({
   onRangeChange,
   stage,
   onStageChange,
+  onReset,
 }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
@@ -80,6 +83,11 @@ export function HistoryFilters({
           <option value="all">All time</option>
         </select>
       </label>
+      {onReset && (
+        <Button size="xs" variant="ghost" onClick={onReset}>
+          Reset filters
+        </Button>
+      )}
     </div>
   )
 }

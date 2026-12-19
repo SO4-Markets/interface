@@ -14,7 +14,7 @@
  * "funding"). Both share the same `FeeClaim` shape from the indexer.
  */
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { Numeric } from "@workspace/ui/components/numeric"
@@ -97,6 +97,22 @@ export function FundingActivityList({ feeType = null }: Props) {
   const network = activeQueryNetwork()
 
   const feeHistory = useAccountFeeClaims(account, feeType)
+  const totals = useMemo(() => {
+    const seen = new Set<string>()
+    const byAsset = new Map<string, { symbol: string; total: number; usd: number | null; statuses: Set<string> }>()
+    for (const row of feeHistory.data) {
+      if (seen.has(row.id)) continue
+      seen.add(row.id)
+      const symbol = row.token?.symbol ?? "Unknown asset"
+      const key = row.token?.address ?? symbol
+      const current = byAsset.get(key) ?? { symbol, total: 0, usd: 0, statuses: new Set<string>() }
+      current.total += parseAmount(row.amount, row.token?.decimals ?? 7)
+      current.usd = current.usd === null || !row.amountUsd ? null : current.usd + Number(row.amountUsd)
+      current.statuses.add(feeStatusLabel(row.status))
+      byAsset.set(key, current)
+    }
+    return [...byAsset.values()]
+  }, [feeHistory.data])
 
   const [claiming, setClaiming] = useState<string | null>(null)
   const [claimError, setClaimError] = useState<string | null>(null)
@@ -249,6 +265,18 @@ export function FundingActivityList({ feeType = null }: Props) {
 
   return (
     <div>
+      {totals.length > 0 && (
+        <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground" aria-label="Loaded fee totals">
+          <span className="mr-2">Loaded rows total:</span>
+          {totals.map((total) => (
+            <span key={total.symbol} className="mr-3 inline-flex gap-1 tabular-nums">
+              <strong className="text-foreground">{total.total.toFixed(4)} {total.symbol}</strong>
+              <span>({[...total.statuses].join(", ")}{total.usd === null ? "; USD unavailable" : `; $${total.usd.toFixed(2)} USD`})</span>
+            </span>
+          ))}
+          {feeHistory.hasNextPage && <span>More rows can be loaded.</span>}
+        </div>
+      )}
       {claimError && (
         <p
           role="alert"

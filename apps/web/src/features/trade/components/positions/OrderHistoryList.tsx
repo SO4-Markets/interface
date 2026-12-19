@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { getRouteApi } from "@tanstack/react-router"
 import { Button } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { Numeric } from "@workspace/ui/components/numeric"
@@ -9,6 +10,7 @@ import { amendOrderViaReplace, cancelOrder } from "../../lib/stellar"
 import {
   DEFAULT_ORDER_HISTORY_FILTERS,
   HISTORY_TIME_RANGE_LABEL
+  , orderHistoryFiltersAreDefault, orderHistoryFiltersFromSearch, orderHistoryFiltersToSearch
   
   
 } from "../../lib/order-history"
@@ -46,8 +48,11 @@ function toAmendTarget(row: OrderHistoryRow): AmendTarget {
 }
 
 export function OrderHistoryList() {
+  const tradeRoute = getRouteApi("/trade")
+  const search = tradeRoute.useSearch()
+  const navigate = tradeRoute.useNavigate()
   const account = useWalletStore((state) => state.address)
-  const [filters, setFilters] = useState<OrderHistoryFilters>(DEFAULT_ORDER_HISTORY_FILTERS)
+  const [filters, setFilters] = useState<OrderHistoryFilters>(() => orderHistoryFiltersFromSearch(search))
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [amending, setAmending] = useState<OrderHistoryRow | null>(null)
   const [amendError, setAmendError] = useState<string | null>(null)
@@ -189,7 +194,15 @@ export function OrderHistoryList() {
     key: TKey,
     value: OrderHistoryFilters[TKey],
   ) => {
-    setFilters((current) => ({ ...current, [key]: value }))
+    setFilters((current) => {
+      const next = { ...current, [key]: value }
+      void navigate({ search: (previous) => ({ ...previous, ...orderHistoryFiltersToSearch(next) }), replace: true, resetScroll: false })
+      return next
+    })
+  }
+  const resetFilters = () => {
+    setFilters(DEFAULT_ORDER_HISTORY_FILTERS)
+    void navigate({ search: (previous) => ({ ...previous, ...orderHistoryFiltersToSearch(DEFAULT_ORDER_HISTORY_FILTERS) }), replace: true, resetScroll: false })
   }
 
   if (history.isDisabled) {
@@ -205,6 +218,7 @@ export function OrderHistoryList() {
         onMarketChange={(value) => setFilter("marketKey", value)}
         onRangeChange={(value) => setFilter("range", value)}
         onStageChange={(value) => setFilter("stage", value as OrderHistoryFilters["stage"])}
+        onReset={orderHistoryFiltersAreDefault(filters) ? undefined : resetFilters}
       />
       {history.error && (
         <p role="alert" className="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
@@ -235,7 +249,7 @@ export function OrderHistoryList() {
         ) : history.rows.length === 0 ? (
           <EmptyState
             title={history.error ? "Order history unavailable" : `No orders in ${HISTORY_TIME_RANGE_LABEL[filters.range].toLowerCase()}`}
-            description={history.error ? "Unable to retrieve order history at this time." : "No orders found for the selected time range."}
+            description={history.error ? "Unable to retrieve order history at this time." : "No orders match the selected filters."}
             actions={
               history.error && history.refetch
                 ? {
@@ -245,7 +259,7 @@ export function OrderHistoryList() {
                       </Button>
                     ),
                   }
-                : undefined
+                : !orderHistoryFiltersAreDefault(filters) ? { primary: <Button size="sm" variant="outline" onClick={resetFilters}>Reset filters</Button> } : undefined
             }
           />
         ) : (
