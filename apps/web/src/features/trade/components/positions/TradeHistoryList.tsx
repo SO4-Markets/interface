@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { getRouteApi } from "@tanstack/react-router"
 import { Button } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { Numeric } from "@workspace/ui/components/numeric"
@@ -9,6 +10,7 @@ import {
   DEFAULT_FILL_FILTERS,
   HISTORY_TIME_RANGE_LABEL,
   filterFills
+  , fillFiltersAreDefault, fillFiltersFromSearch, fillFiltersToSearch, fillsToCsv
 } from "../../lib/order-history"
 import { HistoryFilters } from "./HistoryFilters"
 import { AccountOrderCard } from "./AccountRowDetails"
@@ -18,8 +20,11 @@ import { useWalletStore } from "@/features/wallet/store/wallet-store"
 import { RelativeTime } from "@/shared/components/RelativeTime"
 
 export function TradeHistoryList() {
+  const tradeRoute = getRouteApi("/trade")
+  const search = tradeRoute.useSearch()
+  const navigate = tradeRoute.useNavigate()
   const account = useWalletStore((state) => state.address)
-  const [filters, setFilters] = useState<FillFilters>(DEFAULT_FILL_FILTERS)
+  const [filters, setFilters] = useState<FillFilters>(() => fillFiltersFromSearch(search))
   const history = useAccountFillPages(account, filters)
   const rows = useMemo(() => filterFills(history.data, filters), [history.data, filters])
 
@@ -68,7 +73,26 @@ export function TradeHistoryList() {
     key: TKey,
     value: FillFilters[TKey],
   ) => {
-    setFilters((current) => ({ ...current, [key]: value }))
+    setFilters((current) => {
+      const next = { ...current, [key]: value }
+      void navigate({ search: (previous) => ({ ...previous, ...fillFiltersToSearch(next) }), replace: true, resetScroll: false })
+      return next
+    })
+  }
+
+  const resetFilters = () => {
+    setFilters(DEFAULT_FILL_FILTERS)
+    void navigate({ search: (previous) => ({ ...previous, ...fillFiltersToSearch(DEFAULT_FILL_FILTERS) }), replace: true, resetScroll: false })
+  }
+
+  const downloadCsv = () => {
+    const blob = new Blob([fillsToCsv(rows)], { type: "text/csv;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "executed-fills.csv"
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   if (history.isDisabled) {
@@ -87,9 +111,13 @@ export function TradeHistoryList() {
         range={filters.range}
         onMarketChange={(value) => setFilter("marketKey", value)}
         onRangeChange={(value) => setFilter("range", value)}
+        onReset={fillFiltersAreDefault(filters) ? undefined : resetFilters}
       />
       <div className="flex items-center justify-between px-4 py-2 text-xs text-muted-foreground">
         <span>{rows.length} executed {rows.length === 1 ? "fill" : "fills"}</span>
+        <Button size="xs" variant="outline" onClick={downloadCsv} disabled={rows.length === 0}>
+          Download CSV{history.hasNextPage ? " (loaded rows only)" : ""}
+        </Button>
         <label className="flex items-center gap-2">
           Side
           <select
@@ -129,7 +157,7 @@ export function TradeHistoryList() {
         ) : rows.length === 0 ? (
           <EmptyState
             title={history.error ? "Trade history unavailable" : `No executed fills in ${HISTORY_TIME_RANGE_LABEL[filters.range].toLowerCase()}`}
-            description={history.error ? "Unable to load trade history at this time." : "Fills will appear here once executed."}
+            description={history.error ? "Unable to load trade history at this time." : "No fills match the selected filters."}
             actions={
               history.error && history.refetch
                 ? {
@@ -139,7 +167,7 @@ export function TradeHistoryList() {
                       </Button>
                     ),
                   }
-                : undefined
+                : !fillFiltersAreDefault(filters) ? { primary: <Button size="sm" variant="outline" onClick={resetFilters}>Reset filters</Button> } : undefined
             }
           />
         ) : (
