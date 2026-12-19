@@ -18,6 +18,12 @@ export type TradeSearch = {
   ref?: string
   /** Positions table order, e.g. `size.desc` (issue 966). */
   positionsSort?: string
+  fillMarket?: string
+  fillSide?: "long" | "short"
+  fillRange?: "24h" | "7d" | "30d"
+  orderMarket?: string
+  orderStage?: string
+  orderRange?: "24h" | "7d" | "30d"
 }
 
 export const Route = createFileRoute("/trade")({
@@ -39,5 +45,11 @@ export const Route = createFileRoute("/trade")({
         : undefined,
     ref: typeof search.ref === "string" ? search.ref : undefined,
     positionsSort: optionalSearchString(search.positionsSort),
+    fillMarket: optionalSearchString(search.fillMarket),
+    fillSide: search.fillSide === "long" || search.fillSide === "short" ? search.fillSide : undefined,
+    fillRange: search.fillRange === "24h" || search.fillRange === "7d" || search.fillRange === "30d" ? search.fillRange : undefined,
+    orderMarket: optionalSearchString(search.orderMarket),
+    orderStage: optionalSearchString(search.orderStage),
+    orderRange: search.orderRange === "24h" || search.orderRange === "7d" || search.orderRange === "30d" ? search.orderRange : undefined,
   }),
 })
