@@ -47,9 +47,9 @@ describe('GmPoolsTable', () => {
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(2);
 
-    expect(within(items[0]!).getByText('USDC/XLM')).toBeInTheDocument();
-    expect(within(items[0]!).getByText('TVL')).toBeInTheDocument();
-    expect(within(items[0]!).getByText('APR')).toBeInTheDocument();
+    expect(within(items[0]).getByText('USDC/XLM')).toBeInTheDocument();
+    expect(within(items[0]).getByText('TVL')).toBeInTheDocument();
+    expect(within(items[0]).getByText('APR')).toBeInTheDocument();
   });
 
   it('has no accessibility violations across responsive states', async () => {

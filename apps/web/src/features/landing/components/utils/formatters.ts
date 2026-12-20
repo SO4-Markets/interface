@@ -1,7 +1,7 @@
 // Formatting only — covered by formatters.test.ts against representative
 // magnitudes; routes through shared formatters in shared/lib/format.ts.
 
-import { formatCompact, formatPct, formatUsd } from "@/shared/lib/format"
+import { formatPct } from "@/shared/lib/format"
 
 /** 230000 -> "230K", 5_200_000 -> "5.2M", 1_400_000_000 -> "1.4B" */
 export function shortFormat(value: number): string {

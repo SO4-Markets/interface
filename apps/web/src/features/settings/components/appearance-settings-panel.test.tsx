@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { axe } from "vitest-axe"
 
-import { AppearanceSettingsPanel } from "./appearance-settings-panel"
 import { ThemeProvider } from "@workspace/ui/components/theme-provider"
+import { AppearanceSettingsPanel } from "./appearance-settings-panel"
 
 // Mock localStorage
 const localStorageMock = (() => {

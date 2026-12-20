@@ -39,11 +39,12 @@ export type UseAccountFillPagesResult = {
   error: Error | null
   isDisabled: boolean
   fetchNextPage: () => void
+  refetch: () => Promise<unknown>
 }
 
 export function useAccountFillPages(
   account: string | null,
-  filters: FillFilters,
+  filters: FillFilters
 ): UseAccountFillPagesResult {
   const normal = normaliseFillFilters(filters)
   const document = getAccountPositionChangesPagedDocument({
@@ -63,17 +64,13 @@ export function useAccountFillPages(
           offset: 0,
           ...(normal.marketKey ? { marketKey: normal.marketKey } : {}),
         },
-        { signal },
+        { signal }
       )
       return result.positionChanges.nodes
     },
     initialPageParam: FILLS_PAGE_SIZE,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      nextRetainedPrefixSize(
-        lastPage.length,
-        lastPageParam,
-        FILLS_PAGE_SIZE,
-      ),
+      nextRetainedPrefixSize(lastPage.length, lastPageParam, FILLS_PAGE_SIZE),
     enabled,
     // Keep the previous filter's rows on screen while the new filter loads, so
     // switching filters does not collapse the table to an empty state.
@@ -90,12 +87,13 @@ export function useAccountFillPages(
       error: null,
       isDisabled: true,
       fetchNextPage: () => {},
+      refetch: async () => {},
     }
   }
 
   const changes = mergePagesByStableId(
     query.data?.pages ?? [],
-    (change) => change.id,
+    (change) => change.id
   )
   const fills = filterFills(toFillRecords(changes), normal)
 
@@ -110,5 +108,6 @@ export function useAccountFillPages(
     fetchNextPage: () => {
       void query.fetchNextPage()
     },
+    refetch: () => query.refetch().then(() => undefined),
   }
 }

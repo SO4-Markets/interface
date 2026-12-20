@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
-import { queryKeys } from "@/shared/lib/query-keys"
-import { INDEXER_CONFIG } from "@/app/config/indexer"
-import { executeGraphQLQuery } from "@/lib/graphql/client"
-import { GET_LANDING_AGGREGATE_STATS } from "@/lib/graphql/queries"
-import type { LandingAggregateChange } from "@/lib/graphql/queries"
-import { useMarketsInfo } from "@/features/trade/hooks/useMarketsInfo"
 import {
   aggregateLandingStats,
   validateAggregatePage,
 } from "./landing-stats-aggregate"
+import type { LandingAggregateChange } from "@/lib/graphql/queries"
+import { queryKeys } from "@/shared/lib/query-keys"
+import { INDEXER_CONFIG } from "@/app/config/indexer"
+import { executeGraphQLQuery } from "@/lib/graphql/client"
+import { GET_LANDING_AGGREGATE_STATS } from "@/lib/graphql/queries"
+import { useMarketsInfo } from "@/features/trade/hooks/useMarketsInfo"
 
 // Aggregate landing stats (#1125), from supported sources only:
 //   - traders / total volume: executed `positionChanges` in the indexer,
