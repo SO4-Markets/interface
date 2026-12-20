@@ -27,3 +27,31 @@ export const SITE_DESCRIPTION =
   "A unified-liquidity perp DEX. Deep books, sub-second matching, and self-custodied risk — built for traders who care where their fills come from."
 export const SITE_LOGO_URL = `${SITE_URL}/logo512.png`
 export const TWITTER_HANDLE = "@so4market"
+
+/**
+ * Browser-install metadata is kept with the rest of the site's identity so
+ * every document surface uses the same product values.
+ */
+export const PWA_CONFIG = {
+  shortName: "SO4",
+  appleMobileWebAppTitle: SITE_NAME,
+  appleStatusBarStyle: "black-translucent",
+  splashImage: "/logo512.png",
+} as const
+
+/** Return the canonical origin URL for a route pathname, without a query. */
+export function canonicalUrl(pathname: string): string {
+  const path = pathname.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/"
+  return path === "/"
+    ? SITE_URL
+    : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`
+}
+
+/** Route-aware canonical and share metadata for TanStack Router head hooks. */
+export function canonicalHead(pathname: string) {
+  const url = canonicalUrl(pathname)
+  return {
+    meta: [{ property: "og:url", content: url }],
+    links: [{ rel: "canonical", href: url }],
+  }
+}

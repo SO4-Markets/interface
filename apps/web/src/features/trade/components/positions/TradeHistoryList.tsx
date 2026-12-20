@@ -9,8 +9,7 @@ import { useAccountFillPages } from "../../hooks/useAccountFillPages"
 import {
   DEFAULT_FILL_FILTERS,
   HISTORY_TIME_RANGE_LABEL,
-  filterFills
-  , fillFiltersAreDefault, fillFiltersFromSearch, fillFiltersToSearch, fillsToCsv
+  filterFills,
 } from "../../lib/order-history"
 import { HistoryFilters } from "./HistoryFilters"
 import { AccountOrderCard } from "./AccountRowDetails"
@@ -26,7 +25,10 @@ export function TradeHistoryList() {
   const account = useWalletStore((state) => state.address)
   const [filters, setFilters] = useState<FillFilters>(() => fillFiltersFromSearch(search))
   const history = useAccountFillPages(account, filters)
-  const rows = useMemo(() => filterFills(history.data, filters), [history.data, filters])
+  const rows = useMemo(
+    () => filterFills(history.data, filters),
+    [history.data, filters]
+  )
 
   const columns: Array<Column<FillRecord>> = [
     {
@@ -45,7 +47,9 @@ export function TradeHistoryList() {
     {
       id: "side",
       header: "Side",
-      accessor: (row) => <span className="text-muted-foreground">{row.changeType}</span>,
+      accessor: (row) => (
+        <span className="text-muted-foreground">{row.changeType}</span>
+      ),
     },
     {
       id: "size",
@@ -65,13 +69,15 @@ export function TradeHistoryList() {
     {
       id: "time",
       header: "Executed",
-      accessor: (row) => <RelativeTime className="text-muted-foreground" value={row.timestamp} />,
+      accessor: (row) => (
+        <RelativeTime className="text-muted-foreground" value={row.timestamp} />
+      ),
     },
   ]
 
   const setFilter = <TKey extends keyof FillFilters>(
     key: TKey,
-    value: FillFilters[TKey],
+    value: FillFilters[TKey]
   ) => {
     setFilters((current) => {
       const next = { ...current, [key]: value }
@@ -114,17 +120,18 @@ export function TradeHistoryList() {
         onReset={fillFiltersAreDefault(filters) ? undefined : resetFilters}
       />
       <div className="flex items-center justify-between px-4 py-2 text-xs text-muted-foreground">
-        <span>{rows.length} executed {rows.length === 1 ? "fill" : "fills"}</span>
-        <Button size="xs" variant="outline" onClick={downloadCsv} disabled={rows.length === 0}>
-          Download CSV{history.hasNextPage ? " (loaded rows only)" : ""}
-        </Button>
+        <span>
+          {rows.length} executed {rows.length === 1 ? "fill" : "fills"}
+        </span>
         <label className="flex items-center gap-2">
           Side
           <select
             aria-label="Fill side filter"
             className="h-11 rounded-md border border-border bg-background px-2 text-xs text-foreground sm:h-7"
             value={filters.side}
-            onChange={(event) => setFilter("side", event.target.value as FillFilters["side"])}
+            onChange={(event) =>
+              setFilter("side", event.target.value as FillFilters["side"])
+            }
           >
             <option value="all">All sides</option>
             <option value="long">Long</option>
@@ -133,7 +140,10 @@ export function TradeHistoryList() {
         </label>
       </div>
       {history.error && (
-        <p role="alert" className="border-y border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
+        <p
+          role="alert"
+          className="border-y border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive"
+        >
           Unable to load executed fills. Try again shortly.
         </p>
       )}
@@ -145,24 +155,44 @@ export function TradeHistoryList() {
           animateRows
           isLoading={history.isLoading}
           error={history.error ? "Trade history unavailable" : undefined}
-          onRetry={history.refetch ? () => history.refetch() : undefined}
-          emptyMessage={history.error ? "Trade history unavailable" : `No executed fills in ${HISTORY_TIME_RANGE_LABEL[filters.range].toLowerCase()}`}
+          onRetry={history.error ? () => history.refetch() : undefined}
+          emptyMessage={
+            history.error
+              ? "Trade history unavailable"
+              : `No executed fills in ${HISTORY_TIME_RANGE_LABEL[filters.range].toLowerCase()}`
+          }
           keyExtractor={(row) => row.id}
         />
       </div>
       {/* Narrow-screen cards mirror the table with identical labels and values (OB-090). */}
-      <div className="space-y-2 p-3 md:hidden" role="list" aria-label="Trade history">
+      <div
+        className="space-y-2 p-3 md:hidden"
+        role="list"
+        aria-label="Trade history"
+      >
         {history.isLoading ? (
           <LoadingCardsState count={3} label="Loading trade history…" />
         ) : rows.length === 0 ? (
           <EmptyState
-            title={history.error ? "Trade history unavailable" : `No executed fills in ${HISTORY_TIME_RANGE_LABEL[filters.range].toLowerCase()}`}
-            description={history.error ? "Unable to load trade history at this time." : "No fills match the selected filters."}
+            title={
+              history.error
+                ? "Trade history unavailable"
+                : `No executed fills in ${HISTORY_TIME_RANGE_LABEL[filters.range].toLowerCase()}`
+            }
+            description={
+              history.error
+                ? "Unable to load trade history at this time."
+                : "Fills will appear here once executed."
+            }
             actions={
-              history.error && history.refetch
+              history.error
                 ? {
                     primary: (
-                      <Button size="sm" variant="outline" onClick={() => history.refetch?.()}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void history.refetch()}
+                      >
                         Try again
                       </Button>
                     ),
@@ -176,14 +206,43 @@ export function TradeHistoryList() {
               <AccountOrderCard
                 rowKey={row.id}
                 marketName={row.marketName}
-                sideBadge={{ label: row.isLong ? "Long" : "Short", variant: row.isLong ? "success" : "danger" }}
+                sideBadge={{
+                  label: row.isLong ? "Long" : "Short",
+                  variant: row.isLong ? "success" : "danger",
+                }}
                 summarySizeUsd={row.sizeUsd}
                 fields={[
-                  { label: "Side", value: <span className="text-muted-foreground">{row.changeType}</span> },
-                  { label: "Executed size", value: <Numeric value={row.sizeUsd} format="usd" /> },
-                  { label: "Execution price", value: <Numeric value={row.executionPriceUsd} format="usd" /> },
-                  { label: "Fee", value: <Numeric value={row.positionFeeUsd} format="usd" /> },
-                  { label: "Executed", value: <RelativeTime className="text-muted-foreground" value={row.timestamp} /> },
+                  {
+                    label: "Side",
+                    value: (
+                      <span className="text-muted-foreground">
+                        {row.changeType}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Executed size",
+                    value: <Numeric value={row.sizeUsd} format="usd" />,
+                  },
+                  {
+                    label: "Execution price",
+                    value: (
+                      <Numeric value={row.executionPriceUsd} format="usd" />
+                    ),
+                  },
+                  {
+                    label: "Fee",
+                    value: <Numeric value={row.positionFeeUsd} format="usd" />,
+                  },
+                  {
+                    label: "Executed",
+                    value: (
+                      <RelativeTime
+                        className="text-muted-foreground"
+                        value={row.timestamp}
+                      />
+                    ),
+                  },
                 ]}
                 actions={[]}
               />

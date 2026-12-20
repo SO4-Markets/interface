@@ -51,12 +51,17 @@ export function PriceAlertsPanel({ markets, defaultMarketAddress }: Props) {
         <EmptyState
           title="No price alerts"
           description="Set a price threshold to receive a notification when a market reaches it."
-          actions={[
-            {
-              label: "Add alert",
-              onClick: () => setDialogOpen(true),
-            },
-          ]}
+          actions={{
+            primary: (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDialogOpen(true)}
+              >
+                Add alert
+              </Button>
+            ),
+          }}
         />
       ) : (
         <>
@@ -72,8 +77,7 @@ export function PriceAlertsPanel({ markets, defaultMarketAddress }: Props) {
                   className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
                 >
                   <span className="min-w-0 flex-1 text-sm">
-                    <span className="font-medium">{alert.marketName}</span>
-                    {" "}
+                    <span className="font-medium">{alert.marketName}</span>{" "}
                     <span className="text-muted-foreground">
                       {alert.direction}{" "}
                       {alert.threshold.toLocaleString(undefined, {
@@ -94,7 +98,7 @@ export function PriceAlertsPanel({ markets, defaultMarketAddress }: Props) {
                     type="button"
                     onClick={() => removeAlert(alert.id)}
                     aria-label={`Delete alert for ${alert.marketName}`}
-                    className="rounded-sm p-1 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                    className="rounded-sm p-1 text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
                   >
                     ✕
                   </button>
@@ -118,15 +122,18 @@ export function PriceAlertsPanel({ markets, defaultMarketAddress }: Props) {
                   Clear all
                 </button>
               </div>
-              <ul role="list" aria-label="Triggered alerts" className="flex flex-col gap-1">
+              <ul
+                role="list"
+                aria-label="Triggered alerts"
+                className="flex flex-col gap-1"
+              >
                 {firedAlerts.map((alert) => (
                   <li
                     key={alert.id}
                     className="flex items-center justify-between gap-3 rounded-md border border-border/50 px-3 py-2 opacity-60"
                   >
                     <span className="min-w-0 flex-1 text-sm">
-                      <span className="font-medium">{alert.marketName}</span>
-                      {" "}
+                      <span className="font-medium">{alert.marketName}</span>{" "}
                       <span className="text-muted-foreground">
                         {alert.direction}{" "}
                         {alert.threshold.toLocaleString(undefined, {
@@ -141,7 +148,7 @@ export function PriceAlertsPanel({ markets, defaultMarketAddress }: Props) {
                       type="button"
                       onClick={() => removeAlert(alert.id)}
                       aria-label={`Delete triggered alert for ${alert.marketName}`}
-                      className="rounded-sm p-1 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                      className="rounded-sm p-1 text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
                     >
                       ✕
                     </button>

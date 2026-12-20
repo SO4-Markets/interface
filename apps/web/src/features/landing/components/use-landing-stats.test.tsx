@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderHook, waitFor } from "@testing-library/react"
+import { useLandingStats } from "./use-landing-stats"
 import type { ReactNode } from "react"
+
 
 const executeGraphQLQuery = vi.fn()
 const useMarketsInfo = vi.fn()
@@ -20,8 +22,6 @@ vi.mock("@/app/config/indexer", () => ({
 vi.mock("@/features/trade/hooks/useMarketsInfo", () => ({
   useMarketsInfo: () => useMarketsInfo(),
 }))
-
-import { useLandingStats } from "./use-landing-stats"
 
 const usd = (value: number) => (BigInt(value) * 10n ** 30n).toString()
 

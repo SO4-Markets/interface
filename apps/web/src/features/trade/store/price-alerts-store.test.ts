@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
+  fireNotification,
+  requestNotificationPermission,
   thresholdErrorMessage,
   usePriceAlertsStore,
   validateThreshold,
-  requestNotificationPermission,
-  fireNotification,
 } from "./price-alerts-store"
 import type { PriceAlert } from "./price-alerts-store"
 
@@ -129,7 +129,7 @@ describe("usePriceAlertsStore", () => {
     })
 
     markAlertFired(alert.id)
-    const updated = usePriceAlertsStore.getState().alerts[0]!
+    const updated = usePriceAlertsStore.getState().alerts[0]
     expect(updated.enabled).toBe(false)
     expect(typeof updated.firedAt).toBe("string")
   })

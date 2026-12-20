@@ -58,21 +58,33 @@ type FeeStatus = "accrued" | "settled" | "claimed" | "cancelled" | string
 
 function feeStatusLabel(status: FeeStatus): string {
   switch (status) {
-    case "accrued":   return "Accruing"
-    case "settled":   return "Settled"
-    case "claimed":   return "Claimed"
-    case "cancelled": return "Cancelled"
-    default:          return status
+    case "accrued":
+      return "Accruing"
+    case "settled":
+      return "Settled"
+    case "claimed":
+      return "Claimed"
+    case "cancelled":
+      return "Cancelled"
+    default:
+      return status
   }
 }
 
-function feeStatusVariant(status: FeeStatus): "success" | "warning" | "neutral" | "danger" {
+function feeStatusVariant(
+  status: FeeStatus
+): "success" | "warning" | "neutral" | "danger" {
   switch (status) {
-    case "claimed":   return "success"
-    case "settled":   return "warning"
-    case "accrued":   return "neutral"
-    case "cancelled": return "danger"
-    default:          return "neutral"
+    case "claimed":
+      return "success"
+    case "settled":
+      return "warning"
+    case "accrued":
+      return "neutral"
+    case "cancelled":
+      return "danger"
+    default:
+      return "neutral"
   }
 }
 
@@ -127,7 +139,7 @@ export function FundingActivityList({ feeType = null }: Props) {
       await claimFundingFees(
         account,
         [row.market.id],
-        row.token?.address ? [row.token.address] : [],
+        row.token?.address ? [row.token.address] : []
       )
       // Refresh fee history and balances after the claim transaction confirms.
       await Promise.all([
@@ -152,14 +164,18 @@ export function FundingActivityList({ feeType = null }: Props) {
       id: "market",
       header: "Market",
       accessor: (row) => (
-        <span className="font-medium">{row.market?.name ?? row.market?.key ?? "—"}</span>
+        <span className="font-medium">
+          {row.market?.name ?? row.market?.key ?? "—"}
+        </span>
       ),
     },
     {
       id: "type",
       header: "Type",
       accessor: (row) => (
-        <span className="text-muted-foreground capitalize">{row.feeType.replace(/_/g, " ")}</span>
+        <span className="text-muted-foreground capitalize">
+          {row.feeType.replace(/_/g, " ")}
+        </span>
       ),
     },
     {
@@ -183,8 +199,7 @@ export function FundingActivityList({ feeType = null }: Props) {
         // confusion with a USD PnL figure.
         return (
           <span className="tabular-nums">
-            <Numeric value={amount} format="token" decimals={decimals ?? 7} />
-            {" "}
+            <Numeric value={amount} format="token" decimals={decimals ?? 7} />{" "}
             <span className="text-muted-foreground">{symbol}</span>
           </span>
         )
@@ -293,7 +308,7 @@ export function FundingActivityList({ feeType = null }: Props) {
           ariaLabel="Fee activity"
           isLoading={feeHistory.isLoading}
           error={feeHistory.error ? "Unable to load fee activity." : undefined}
-          onRetry={feeHistory.refetch ? () => feeHistory.refetch() : undefined}
+          onRetry={feeHistory.error ? () => feeHistory.refetch() : undefined}
           emptyMessage={
             feeHistory.error
               ? "Unable to load fee activity. Try again shortly."
@@ -306,7 +321,11 @@ export function FundingActivityList({ feeType = null }: Props) {
       </div>
 
       {/* Narrow-screen cards mirror the table with identical labels and actions (OB-090). */}
-      <div className="space-y-2 p-3 md:hidden" role="list" aria-label="Fee activity">
+      <div
+        className="space-y-2 p-3 md:hidden"
+        role="list"
+        aria-label="Fee activity"
+      >
         {feeHistory.isLoading ? (
           <LoadingCardsState count={3} label="Loading fee activity…" />
         ) : feeHistory.data.length === 0 ? (
@@ -318,12 +337,20 @@ export function FundingActivityList({ feeType = null }: Props) {
                   ? "No funding activity"
                   : "No fee activity"
             }
-            description={feeHistory.error ? "Please check your network and try again." : undefined}
+            description={
+              feeHistory.error
+                ? "Please check your network and try again."
+                : undefined
+            }
             actions={
-              feeHistory.error && feeHistory.refetch
+              feeHistory.error
                 ? {
                     primary: (
-                      <Button size="sm" variant="outline" onClick={() => feeHistory.refetch?.()}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void feeHistory.refetch()}
+                      >
                         Try again
                       </Button>
                     ),
@@ -336,16 +363,26 @@ export function FundingActivityList({ feeType = null }: Props) {
             const token = row.token
             const amount = parseAmount(row.amount, token?.decimals ?? 7)
             const isPositive = amount > 0
-            const isClaimable = row.status === "settled" && isPositive && isFundingClaim(row.feeType)
+            const isClaimable =
+              row.status === "settled" &&
+              isPositive &&
+              isFundingClaim(row.feeType)
             const symbol = token?.symbol ?? "XLM"
 
             return (
               <div key={row.id} role="listitem">
                 <AccountOrderCard
                   rowKey={row.id}
-                  marketName={row.marketAddress ? `${row.marketAddress.slice(0, 6)}…${row.marketAddress.slice(-4)}` : "Market"}
+                  marketName={
+                    row.market?.id
+                      ? `${row.market.id.slice(0, 6)}…${row.market.id.slice(-4)}`
+                      : "Market"
+                  }
                   sideBadge={{ label: row.feeType, variant: "neutral" }}
-                  statusBadge={{ label: feeStatusLabel(row.status), variant: feeStatusVariant(row.status) }}
+                  statusBadge={{
+                    label: feeStatusLabel(row.status),
+                    variant: feeStatusVariant(row.status),
+                  }}
                   fields={[
                     {
                       label: "Amount",
@@ -357,7 +394,12 @@ export function FundingActivityList({ feeType = null }: Props) {
                     },
                     {
                       label: "Time",
-                      value: <RelativeTime className="text-muted-foreground" value={new Date(row.timestamp).getTime()} />,
+                      value: (
+                        <RelativeTime
+                          className="text-muted-foreground"
+                          value={new Date(row.timestamp).getTime()}
+                        />
+                      ),
                     },
                   ]}
                   actions={

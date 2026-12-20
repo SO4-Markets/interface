@@ -8,7 +8,7 @@ type Props = {
    * Map of indexTokenAddress (or symbol) → current price.  Pass the `prices`
    * object returned by `useTokenPrices()`.
    */
-  prices: Record<string, TokenPrice>
+  prices: Record<string, TokenPrice | undefined>
 }
 
 /**
@@ -42,7 +42,7 @@ export function usePriceAlertWatcher({ prices }: Props) {
 
       // Use the mid-price (average of min/max) as the reference price so a
       // narrow spread does not cause repeated false triggers.
-      const currentPrice = (tokenPrice.min + tokenPrice.max) / 2
+      const currentPrice = (tokenPrice.minPrice + tokenPrice.maxPrice) / 2
 
       const crossed =
         alert.direction === "above"
@@ -62,7 +62,7 @@ export function usePriceAlertWatcher({ prices }: Props) {
         `${alert.marketName} crossed ${dirLabel} ${alert.threshold.toLocaleString()}`,
         {
           description: `Price alert triggered at ${currentPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}`,
-        },
+        }
       )
     }
   }, [alerts, prices, markAlertFired])

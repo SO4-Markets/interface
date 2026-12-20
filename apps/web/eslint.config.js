@@ -2,4 +2,7 @@
 
 import { tanstackConfig } from "@tanstack/eslint-config"
 
-export default [{ ignores: ["**/.output/**"] }, ...tanstackConfig]
+export default [
+  { ignores: ["**/.output/**", "public/sw.js"] },
+  ...tanstackConfig,
+]

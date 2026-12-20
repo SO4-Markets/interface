@@ -11,13 +11,12 @@ import { useFundingRate } from "../../hooks/useFundingRate"
 import { claimFundingFees } from "../../lib/stellar"
 import { useTokenPrices } from "../../hooks/useTokenPrices"
 import { usePositionActions } from "../../hooks/usePositionActions"
-import {
-  RISK_SOURCE_LABEL,
-  describePositionRisk,
-  riskSeverity,
-} from "../../lib/position-risk"
+import { describePositionRisk, riskSeverity } from "../../lib/position-risk"
 import { AccountOrderCard } from "./AccountRowDetails"
-import { PositionLiquidationRiskSummary, PositionRiskMeter } from "./PositionRiskMeter"
+import {
+  PositionLiquidationRiskSummary,
+  PositionRiskMeter,
+} from "./PositionRiskMeter"
 import { CollateralDialog } from "./CollateralDialog"
 import { ClosePositionDialog } from "./ClosePositionDialog"
 import { SharePnlDialog } from "./SharePnlDialog"
@@ -39,7 +38,13 @@ type Props = {
  * every oracle tick reshuffle the rows and move the Close/Collateral buttons
  * out from under the pointer (OB-085).
  */
-export const POSITION_SORT_COLUMNS = ["market", "size", "collateral", "entry", "liq"] as const
+export const POSITION_SORT_COLUMNS = [
+  "market",
+  "size",
+  "collateral",
+  "entry",
+  "liq",
+] as const
 
 function formatCountdown(ms: number): string {
   if (ms <= 0) return "0m"
@@ -72,24 +77,34 @@ function useFundingCountdown(nextEpochTs: number | undefined): string {
 }
 
 export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
-  const { data: positions = [], isLoading, isDisabled } = usePositionsWithIndexer()
+  const {
+    data: positions = [],
+    isLoading,
+    isDisabled,
+  } = usePositionsWithIndexer()
   const { data: fundingRate } = useFundingRate()
   const { getStaleness } = useTokenPrices()
   const countdown = useFundingCountdown((fundingRate as any)?.nextEpochTs)
   const account = useWalletStore((state) => state.address)
   const queryClient = useQueryClient()
-  const { submitClose, submitCollateral, isBusy, getAction, clearAction } = usePositionActions()
+  const { submitClose, submitCollateral, isBusy, getAction, clearAction } =
+    usePositionActions()
   const [closing, setClosing] = useState<string | null>(null)
   const [claiming, setClaiming] = useState<string | null>(null)
   const [dialogPosition, setDialogPosition] = useState<Position | null>(null)
-  const [closeDialogPosition, setCloseDialogPosition] = useState<Position | null>(null)
+  const [closeDialogPosition, setCloseDialogPosition] =
+    useState<Position | null>(null)
   const [dialogMode, setDialogMode] = useState<"add" | "remove" | null>(null)
   const [sharePosition, setSharePosition] = useState<Position | null>(null)
 
   async function handleClaim(position: Position) {
     setClaiming(position.key)
     try {
-      await claimFundingFees(position.account, [position.marketAddress], [position.collateralToken])
+      await claimFundingFees(
+        position.account,
+        [position.marketAddress],
+        [position.collateralToken]
+      )
       if (account) {
         await queryClient.invalidateQueries({
           queryKey: queryKeys.positions(activeQueryNetwork(), account),
@@ -120,32 +135,47 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
     {
       id: "size",
       header: "Size",
-      accessor: (p) => <Numeric value={p.sizeUsd} format="usd" role="neutral" />,
+      accessor: (p) => (
+        <Numeric value={p.sizeUsd} format="usd" role="neutral" />
+      ),
       sortValue: (p) => p.sizeUsd,
     },
     {
       id: "collateral",
       header: "Collateral",
-      accessor: (p) => <Numeric value={p.collateralUsd} format="usd" role="neutral" />,
+      accessor: (p) => (
+        <Numeric value={p.collateralUsd} format="usd" role="neutral" />
+      ),
       sortValue: (p) => p.collateralUsd,
     },
     {
       id: "entry",
       header: "Entry",
-      accessor: (p) => <Numeric value={p.entryPrice} format="usd" role="neutral" />,
+      accessor: (p) => (
+        <Numeric value={p.entryPrice} format="usd" role="neutral" />
+      ),
       sortValue: (p) => p.entryPrice,
     },
     {
       id: "mark",
       header: "Mark",
-      accessor: (p) => <Numeric value={p.markPrice} format="usd" role="neutral" rolling />,
+      accessor: (p) => (
+        <Numeric value={p.markPrice} format="usd" role="neutral" rolling />
+      ),
     },
     {
       id: "liq",
       header: "Liq.",
       accessor: (p) => {
-        const closeToLiq = Math.abs(p.markPrice - p.liquidationPrice) / p.markPrice <= 0.1
-        return <Numeric value={p.liquidationPrice} format="usd" role={closeToLiq ? "danger" : "neutral"} />
+        const closeToLiq =
+          Math.abs(p.markPrice - p.liquidationPrice) / p.markPrice <= 0.1
+        return (
+          <Numeric
+            value={p.liquidationPrice}
+            format="usd"
+            role={closeToLiq ? "danger" : "neutral"}
+          />
+        )
       },
       sortValue: (p) => p.liquidationPrice,
     },
@@ -178,10 +208,14 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
         const direction = p.pnlAfterFees >= 0 ? "gain" : "loss"
         const symbol = p.pnlAfterFees >= 0 ? "▲" : "▼"
         return (
-          <span className="inline-flex items-center gap-1" aria-label={`PnL ${direction}`}>
-            <span aria-hidden="true" className="font-semibold">{symbol}</span>
-            <Numeric value={p.pnlAfterFees} format="usd" role={role} rolling />
-            {" "}
+          <span
+            className="inline-flex items-center gap-1"
+            aria-label={`PnL ${direction}`}
+          >
+            <span aria-hidden="true" className="font-semibold">
+              {symbol}
+            </span>
+            <Numeric value={p.pnlAfterFees} format="usd" role={role} rolling />{" "}
             <Numeric value={p.pnlPercent} format="pct" role={role} rolling />
           </span>
         )
@@ -201,7 +235,9 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
       id: "next-funding",
       header: "Next Funding",
       accessor: () => (
-        <span className="font-mono tabular-nums text-muted-foreground">{countdown}</span>
+        <span className="font-mono text-muted-foreground tabular-nums">
+          {countdown}
+        </span>
       ),
     },
     {
@@ -282,8 +318,9 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
   return (
     <>
       {isDisabled && (
-        <div className="px-4 py-2 bg-warning-subtle border-b border-warning-border text-xs text-warning">
-          ⚠️ Indexer disabled - Historical data unavailable. Showing live contract data only.
+        <div className="border-b border-warning-border bg-warning-subtle px-4 py-2 text-xs text-warning">
+          ⚠️ Indexer disabled - Historical data unavailable. Showing live
+          contract data only.
         </div>
       )}
       <div className="hidden md:block">
@@ -301,8 +338,13 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
                   ⚠️ Indexer disabled - showing contract-only data
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">Start trading to open your first position</p>
-              <a href="/trade" className="text-xs text-primary hover:text-primary/80 font-medium">
+              <p className="text-xs text-muted-foreground">
+                Start trading to open your first position
+              </p>
+              <a
+                href="/trade"
+                className="text-xs font-medium text-primary hover:text-primary/80"
+              >
                 Start trading →
               </a>
             </div>
@@ -311,60 +353,159 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
           onRowClick={onSelectPosition ? (p) => onSelectPosition(p) : undefined}
         />
       </div>
-      <div className="space-y-2 p-3 md:hidden" role="list" aria-label="Open positions">
+      <div
+        className="space-y-2 p-3 md:hidden"
+        role="list"
+        aria-label="Open positions"
+      >
         {isLoading ? (
           <LoadingCardsState count={3} label="Loading positions…" />
         ) : positions.length === 0 ? (
           <EmptyState
             title="No open positions"
-            description={isDisabled ? "Indexer disabled - showing contract-only data" : "Start trading to open your first position"}
+            description={
+              isDisabled
+                ? "Indexer disabled - showing contract-only data"
+                : "Start trading to open your first position"
+            }
             actions={{
               primary: (
                 <a
                   href="/trade"
-                  className="rounded-sm text-xs text-primary hover:text-primary/80 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="rounded-sm text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   Start trading →
                 </a>
               ),
             }}
           />
-        ) : positions.map((p) => {
-          const reading = describePositionRisk({
-            sizeUsd: p.sizeUsd,
-            markPriceUsd: p.markPrice,
-            liquidationPriceUsd: p.liquidationPrice,
-            isLong: p.isLong,
-            markPriceStaleness: getStaleness(p.indexToken),
+        ) : (
+          positions.map((p) => {
+            const reading = describePositionRisk({
+              sizeUsd: p.sizeUsd,
+              markPriceUsd: p.markPrice,
+              liquidationPriceUsd: p.liquidationPrice,
+              isLong: p.isLong,
+              markPriceStaleness: getStaleness(p.indexToken),
+            })
+            return (
+              <div key={p.key} role="listitem">
+                <AccountOrderCard
+                  rowKey={p.key}
+                  marketName={p.marketName}
+                  sideBadge={{
+                    label: p.isLong ? "Long" : "Short",
+                    variant: p.isLong ? "success" : "danger",
+                  }}
+                  summarySizeUsd={p.sizeUsd}
+                  fields={[
+                    {
+                      label: "Collateral",
+                      value: <Numeric value={p.collateralUsd} format="usd" />,
+                    },
+                    {
+                      label: "Entry",
+                      value: <Numeric value={p.entryPrice} format="usd" />,
+                    },
+                    {
+                      label: "Mark",
+                      value: <Numeric value={p.markPrice} format="usd" />,
+                    },
+                    {
+                      label: "Liq.",
+                      value: (
+                        <Numeric value={p.liquidationPrice} format="usd" />
+                      ),
+                    },
+                    {
+                      label: "Available risk",
+                      value: reading.hasData ? (
+                        <Numeric
+                          value={reading.availableRiskUsd}
+                          format="usd"
+                          role={riskSeverity(reading)}
+                        />
+                      ) : (
+                        <span>No data</span>
+                      ),
+                    },
+                    {
+                      label: "PnL",
+                      value: (
+                        <span
+                          aria-label={`PnL ${p.pnlAfterFees >= 0 ? "gain" : "loss"}`}
+                        >
+                          <Numeric
+                            value={p.pnlAfterFees}
+                            format="usd"
+                            role={p.pnlAfterFees >= 0 ? "positive" : "negative"}
+                          />{" "}
+                          <Numeric
+                            value={p.pnlPercent}
+                            format="pct"
+                            role={p.pnlAfterFees >= 0 ? "positive" : "negative"}
+                          />
+                        </span>
+                      ),
+                    },
+                    {
+                      label: "Funding fee",
+                      value:
+                        p.fundingFeeUsd > 0 ? (
+                          <Numeric
+                            value={p.fundingFeeUsd}
+                            format="usd"
+                            role="positive"
+                          />
+                        ) : (
+                          <span>&mdash;</span>
+                        ),
+                    },
+                    {
+                      label: "Next funding",
+                      value: (
+                        <span className="font-mono tabular-nums">
+                          {countdown}
+                        </span>
+                      ),
+                    },
+                  ]}
+                  actions={[
+                    { label: "Share", onClick: () => setSharePosition(p) },
+                    {
+                      label: "+ Collateral",
+                      onClick: () => {
+                        setDialogPosition(p)
+                        setDialogMode("add")
+                      },
+                    },
+                    {
+                      label: "- Collateral",
+                      onClick: () => {
+                        setDialogPosition(p)
+                        setDialogMode("remove")
+                      },
+                    },
+                    ...(p.fundingFeeUsd > 0
+                      ? [
+                          {
+                            label: "Claim",
+                            pending: claiming === p.key,
+                            onClick: () => void handleClaim(p),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: "Close",
+                      pending: closing === p.key || isBusy(p.key),
+                      onClick: () => setCloseDialogPosition(p),
+                    },
+                  ]}
+                />
+              </div>
+            )
           })
-          return (
-            <div key={p.key} role="listitem">
-              <AccountOrderCard
-                rowKey={p.key}
-                marketName={p.marketName}
-                sideBadge={{ label: p.isLong ? "Long" : "Short", variant: p.isLong ? "success" : "danger" }}
-                summarySizeUsd={p.sizeUsd}
-                fields={[
-                  { label: "Collateral", value: <Numeric value={p.collateralUsd} format="usd" /> },
-                  { label: "Entry", value: <Numeric value={p.entryPrice} format="usd" /> },
-                  { label: "Mark", value: <Numeric value={p.markPrice} format="usd" /> },
-                  { label: "Liq.", value: <Numeric value={p.liquidationPrice} format="usd" /> },
-                  { label: "Available risk", value: reading.hasData ? <Numeric value={reading.availableRiskUsd} format="usd" role={riskSeverity(reading)} /> : <span>No data</span> },
-                  { label: "PnL", value: <span aria-label={`PnL ${p.pnlAfterFees >= 0 ? "gain" : "loss"}`}><Numeric value={p.pnlAfterFees} format="usd" role={p.pnlAfterFees >= 0 ? "positive" : "negative"} /> <Numeric value={p.pnlPercent} format="pct" role={p.pnlAfterFees >= 0 ? "positive" : "negative"} /></span> },
-                  { label: "Funding fee", value: p.fundingFeeUsd > 0 ? <Numeric value={p.fundingFeeUsd} format="usd" role="positive" /> : <span>&mdash;</span> },
-                  { label: "Next funding", value: <span className="font-mono tabular-nums">{countdown}</span> },
-                ]}
-                actions={[
-                  { label: "Share", onClick: () => handleShare(p) },
-                  { label: "+ Collateral", onClick: () => { setDialogPosition(p); setDialogMode("add") } },
-                  { label: "- Collateral", onClick: () => { setDialogPosition(p); setDialogMode("remove") } },
-                  ...(p.fundingFeeUsd > 0 ? [{ label: "Claim", pending: claiming === p.key, onClick: () => void handleClaim(p) }] : []),
-                  { label: "Close", pending: closing === p.key || isBusy(p.key), onClick: () => setCloseDialogPosition(p) },
-                ]}
-              />
-            </div>
-          )
-        })}
+        )}
       </div>
       <PositionLiquidationRiskSummary
         positions={positions}
@@ -385,10 +526,12 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
                 ⚠️ Indexer disabled - showing contract-only data
               </p>
             )}
-            <p className="text-xs text-muted-foreground">Start trading to open your first position</p>
+            <p className="text-xs text-muted-foreground">
+              Start trading to open your first position
+            </p>
             <a
               href="/trade"
-              className="rounded-sm text-xs text-primary hover:text-primary/80 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="rounded-sm text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
             >
               Start trading →
             </a>
@@ -430,11 +573,16 @@ export function PositionsList({ onSelectPosition, sort, onSortChange }: Props) {
       <ClosePositionDialog
         position={closeDialogPosition}
         open={closeDialogPosition !== null}
-        isSubmitting={closeDialogPosition ? closing === closeDialogPosition.key || isBusy(closeDialogPosition.key) : false}
+        isSubmitting={
+          closeDialogPosition
+            ? closing === closeDialogPosition.key ||
+              isBusy(closeDialogPosition.key)
+            : false
+        }
         errorMessage={
           closeDialogPosition
             ? getAction(closeDialogPosition.key)?.status === "error"
-              ? getAction(closeDialogPosition.key)?.errorMessage ?? null
+              ? (getAction(closeDialogPosition.key)?.errorMessage ?? null)
               : null
             : null
         }

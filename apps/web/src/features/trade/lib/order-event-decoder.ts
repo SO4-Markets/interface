@@ -1,10 +1,10 @@
 import { scValToNative } from "@stellar/stellar-sdk/minimal"
 import type { QueryClient } from "@tanstack/react-query"
+import type { AuthoritativeMutationAction } from "@/shared/lib/mutation-invalidation"
+import type { ContractEvent } from "@/lib/soroban/events"
 import {
   invalidateMutationOutcomes,
 } from "@/shared/lib/mutation-invalidation"
-import type { AuthoritativeMutationAction } from "@/shared/lib/mutation-invalidation"
-import type { ContractEvent } from "@/lib/soroban/events"
 
 export type OrderEventType =
   | "OrderCreated"
