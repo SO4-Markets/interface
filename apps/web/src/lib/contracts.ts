@@ -16,6 +16,7 @@ import type {
   OrderKey,
 } from "@workspace/contracts"
 import { CONTRACTS } from "@/app/config/contracts"
+import { requireFeatureContract } from "@/app/config/features"
 import { NETWORK } from "@/app/config/network"
 
 export * from "@workspace/contracts"
@@ -23,13 +24,6 @@ export * from "@workspace/contracts"
 const networkConfig = {
   rpcUrl: NETWORK.rpcUrl,
   networkPassphrase: NETWORK.networkPassphrase,
-}
-
-function requireContract(id: string, label: string): string {
-  if (!id) {
-    throw new Error(`${label} is not deployed on this network.`)
-  }
-  return id
 }
 
 export const exchangeRouterClient = new ExchangeRouterClient({
@@ -66,21 +60,21 @@ export function getTokenClient(contractId: string, publicKey?: string): TokenCli
 export function getGlvRouterClient(): GlvRouterClient {
   return new GlvRouterClient({
     ...networkConfig,
-    contractId: requireContract(CONTRACTS.glvRouter, "GLV router"),
+    contractId: requireFeatureContract("glv"),
   })
 }
 
 export function getStakingRouterClient(): StakingRouterClient {
   return new StakingRouterClient({
     ...networkConfig,
-    contractId: requireContract(CONTRACTS.stakingRouter, "Staking router"),
+    contractId: requireFeatureContract("staking"),
   })
 }
 
 export function getVestingRouterClient(): VestingRouterClient {
   return new VestingRouterClient({
     ...networkConfig,
-    contractId: requireContract(CONTRACTS.vestingRouter, "Vesting router"),
+    contractId: requireFeatureContract("vesting"),
   })
 }
 

@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query"
 import { GLV_VAULTS } from "../data/pools"
 import { useConnectedAccount } from "./useGMPoolData"
 import type { GlvVault } from "../data/pools"
-import { CONTRACTS } from "@/app/config/contracts"
+import { isFeatureEnabled } from "@/app/config/features"
 import { getTokenClient } from "@/lib/contracts"
 import { getGlvInfo } from "@/lib/glv-router-client"
 import { fromSorobanAmount } from "@/shared/lib/bignum"
@@ -19,7 +19,7 @@ export type GLVVaultData = {
 
 /** Whether a vault has anything live to read: its token and the GLV router. */
 export function isGlvVaultDeployed(vault: GlvVault): boolean {
-  return !!vault.address && !!CONTRACTS.glvRouter
+  return !!vault.address && isFeatureEnabled("glv")
 }
 
 /** Query options for one GLV vault's live TVL and wallet balance. */
