@@ -11,6 +11,11 @@
  *   const link   = `${NETWORK.explorerBaseUrl}/tx/${hash}`
  */
 
+import {
+  explorerAccountUrl as buildExplorerAccountUrl,
+  explorerTxUrl as buildExplorerTxUrl,
+  explorerBaseUrl,
+} from "@workspace/ui/lib/explorer"
 import { ENV } from "./env"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -50,26 +55,26 @@ export const NETWORK: NetworkConfig =
         rpcUrl: ENV.RPC_URL,
         horizonUrl: ENV.HORIZON_URL,
         networkPassphrase: "Public Global Stellar Network ; September 2015",
-        explorerBaseUrl: "https://stellar.expert/explorer/public",
+        explorerBaseUrl: explorerBaseUrl("mainnet"),
       }
     : {
         name: "testnet",
         rpcUrl: ENV.RPC_URL,
         horizonUrl: ENV.HORIZON_URL,
         networkPassphrase: "Test SDF Network ; September 2015",
-        explorerBaseUrl: "https://stellar.expert/explorer/testnet",
+        explorerBaseUrl: explorerBaseUrl("testnet"),
       }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Build a stellar.expert transaction explorer URL. */
+/** Build a stellar.expert transaction explorer URL for the active network. */
 export function explorerTxUrl(hash: string): string {
-  return `${NETWORK.explorerBaseUrl}/tx/${hash}`
+  return buildExplorerTxUrl(hash, NETWORK.name)
 }
 
-/** Build a stellar.expert account explorer URL. */
+/** Build a stellar.expert account explorer URL for the active network. */
 export function explorerAccountUrl(address: string): string {
-  return `${NETWORK.explorerBaseUrl}/account/${address}`
+  return buildExplorerAccountUrl(address, NETWORK.name)
 }
