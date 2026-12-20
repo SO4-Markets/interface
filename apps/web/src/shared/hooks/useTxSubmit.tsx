@@ -4,7 +4,7 @@ import { useTxFeedback } from "./useTxFeedback"
 import { sendAndPoll } from "@/lib/tx-builder"
 import { explorerTxUrl } from "@/app/config/network"
 import { haptic } from "@/shared/lib/haptics"
-import { assertOnlineForTransaction, OFFLINE_TRANSACTION_MESSAGE } from "@/shared/lib/network-safety"
+import { OFFLINE_TRANSACTION_MESSAGE, assertOnlineForTransaction } from "@/shared/lib/network-safety"
 import { externalLinkProps } from "@/shared/lib/external-link"
 
 export type SubmitTxOptions = {

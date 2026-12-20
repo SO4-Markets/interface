@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   DOCS_URL,
   FOOTER_LINKS,
+  PWA_CONFIG,
   REPO_URL,
   SITE_NAME,
   SITE_URL,
   SOCIAL_URLS,
+  canonicalHead,
+  canonicalUrl,
 } from "./site-identity"
 
 describe("canonical product identity (#846)", () => {
@@ -20,6 +24,25 @@ describe("canonical product identity (#846)", () => {
       x: "https://twitter.com/so4market",
       discord: "https://discord.gg/so4market",
       telegram: "https://t.me/so4market",
+    })
+  })
+
+  it("builds route-aware canonical metadata from the central site URL", () => {
+    expect(canonicalUrl("/")).toBe(SITE_URL)
+    expect(canonicalUrl("/earn/")).toBe(`${SITE_URL}/earn`)
+    expect(canonicalUrl("/trade?market=BTC")).toBe(`${SITE_URL}/trade`)
+    expect(canonicalHead("/pools")).toEqual({
+      meta: [{ property: "og:url", content: `${SITE_URL}/pools` }],
+      links: [{ rel: "canonical", href: `${SITE_URL}/pools` }],
+    })
+  })
+
+  it("keeps iOS install metadata in the shared site configuration", () => {
+    expect(PWA_CONFIG).toMatchObject({
+      shortName: "SO4",
+      appleMobileWebAppTitle: SITE_NAME,
+      appleStatusBarStyle: "black-translucent",
+      splashImage: "/logo512.png",
     })
   })
 
@@ -44,8 +67,11 @@ describe("canonical product identity (#846)", () => {
     }
 
     const socialSection = readFileSync(
-      new URL("../../features/landing/components/social-section.tsx", import.meta.url),
-      "utf8",
+      resolve(
+        process.cwd(),
+        "src/features/landing/components/social-section.tsx"
+      ),
+      "utf8"
     )
     expect(socialSection).toContain("FOOTER_LINKS")
     expect(socialSection).not.toContain('href: "#"')

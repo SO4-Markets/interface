@@ -13,7 +13,12 @@ import {
 } from "@workspace/ui/components/table"
 import { cn } from "@workspace/ui/lib/utils"
 import { buildChartOptions, getChartPalette } from "../../lib/chart-theme"
-import type { AreaData, IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts"
+import type {
+  AreaData,
+  IChartApi,
+  ISeriesApi,
+  UTCTimestamp,
+} from "lightweight-charts"
 import type { OrderBookLevel } from "../../hooks/useOrderBook"
 import { useHighContrast } from "@/shared/hooks/useHighContrast"
 import { formatUsd } from "@/shared/lib/format"
@@ -26,7 +31,9 @@ type Props = {
   status: "connecting" | "connected" | "disconnected" | "error" | "polling"
 }
 
-function buildDepthChartData(levels: Array<OrderBookLevel>): Array<AreaData<UTCTimestamp>> {
+function buildDepthChartData(
+  levels: Array<OrderBookLevel>
+): Array<AreaData<UTCTimestamp>> {
   return levels.map((level) => ({
     time: Math.round(level.price) as UTCTimestamp,
     value: level.total,
@@ -63,7 +70,7 @@ export function DepthChart({ symbol, bids, asks, isLoading, status }: Props) {
 
     // Bids: left side (green)
     const bidsSeries = chart.addSeries(AreaSeries, {
-      topColor: palette.long + "40",  // 25% opacity
+      topColor: palette.long + "40", // 25% opacity
       bottomColor: palette.long + "00", // transparent
       lineColor: palette.long,
       lineWidth: 2,
@@ -144,7 +151,7 @@ export function DepthChart({ symbol, bids, asks, isLoading, status }: Props) {
   return (
     <div className="relative flex h-full w-full flex-col">
       {/* ═══ Header with status ════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-between border-b border-border px-3 py-1.5 bg-muted/20">
+      <div className="flex items-center justify-between border-b border-border bg-muted/20 px-3 py-1.5">
         <span className="font-mono text-11 text-muted-foreground">
           {symbol ?? "Market"} Cumulative Depth
         </span>
@@ -174,13 +181,16 @@ export function DepthChart({ symbol, bids, asks, isLoading, status }: Props) {
       <div className="relative min-h-0 flex-1">
         {/* Accessible summary for screen readers */}
         <VisuallyHidden id="depth-chart-desc">
-          Cumulative depth chart for {symbol ?? "market"}. {hasData ? `Displaying ${bids.length} bid levels and ${asks.length} ask levels.` : "No depth data available."}
+          Cumulative depth chart for {symbol ?? "market"}.{" "}
+          {hasData
+            ? `Displaying ${bids.length} bid levels and ${asks.length} ask levels.`
+            : "No depth data available."}
         </VisuallyHidden>
 
         {/* Loading skeleton */}
         {isLoading && isEmpty && (
           <div
-            className="absolute inset-0 z-10 flex flex-col gap-1 p-2 bg-background/50 backdrop-blur-[1px]"
+            className="absolute inset-0 z-10 flex flex-col gap-1 bg-background/50 p-2 backdrop-blur-[1px]"
             role="status"
             aria-label={`Loading depth chart for ${symbol}…`}
           >
@@ -191,7 +201,10 @@ export function DepthChart({ symbol, bids, asks, isLoading, status }: Props) {
 
         {/* Empty state */}
         {!isLoading && isEmpty && (
-          <div role="status" className="flex h-full items-center justify-center text-xs text-muted-foreground">
+          <div
+            role="status"
+            className="flex h-full items-center justify-center text-xs text-muted-foreground"
+          >
             No depth data available for {symbol ?? "selected market"}
           </div>
         )}
@@ -200,8 +213,10 @@ export function DepthChart({ symbol, bids, asks, isLoading, status }: Props) {
         <div
           ref={containerRef}
           hidden={highContrast && hasData}
-          className={cn("so4-depth-chart-canvas h-full w-full transition-opacity duration-base", isLoading && "opacity-60")}
-          className={cn("so4-depth-chart-canvas h-full w-full transition-opacity duration-base motion-reduce:transition-none", isLoading && "opacity-60")}
+          className={cn(
+            "so4-depth-chart-canvas h-full w-full transition-opacity duration-base motion-reduce:transition-none",
+            isLoading && "opacity-60"
+          )}
           role="img"
           aria-label={`Cumulative depth chart for ${symbol}`}
           aria-describedby="depth-chart-desc"
@@ -215,48 +230,65 @@ export function DepthChart({ symbol, bids, asks, isLoading, status }: Props) {
           <button
             type="button"
             onClick={() => setShowTable((v) => !v)}
-            className="flex [&[hidden]]:hidden w-full items-center justify-between px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex touch-target w-full items-center justify-between px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             hidden={highContrast}
             aria-expanded={showTable || highContrast}
-            className="touch-target flex w-full items-center justify-between px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            aria-expanded={showTable}
             aria-controls="depth-data-table"
           >
             <span className="font-medium">{symbol} Cumulative Depth</span>
             <span aria-hidden="true">{showTable ? "▲ Hide" : "▼ Show"}</span>
           </button>
 
-          <div className={cn("so4-depth-data-table overflow-x-auto px-3 pb-2", !showTable && !highContrast && "hidden")} id="depth-data-table" data-forced-colors-fallback>
-              <Table>
-                <TableHeader>
-                  <TableHeadRow>
-                    <TableHead>Type</TableHead>
-                    <TableHead align="right">Price</TableHead>
-                    <TableHead align="right">Size</TableHead>
-                    <TableHead align="right">Total</TableHead>
-                  </TableHeadRow>
-                </TableHeader>
-                <TableBody>
-                  {/* Bids */}
-                  {bids.map((level) => (
-                    <TableRow key={`bid-${level.price}`} interactive={false}>
-                      <TableCell className="text-long">Bid</TableCell>
-                      <TableCell align="right">{formatUsd(level.price, { decimals: 4 })}</TableCell>
-                      <TableCell align="right">{formatUsd(level.size, { decimals: 2 })}</TableCell>
-                      <TableCell align="right">{formatUsd(level.total, { decimals: 2 })}</TableCell>
-                    </TableRow>
-                  ))}
-                  {/* Asks */}
-                  {asks.map((level) => (
-                    <TableRow key={`ask-${level.price}`} interactive={false}>
-                      <TableCell className="text-short">Ask</TableCell>
-                      <TableCell align="right">{formatUsd(level.price, { decimals: 4 })}</TableCell>
-                      <TableCell align="right">{formatUsd(level.size, { decimals: 2 })}</TableCell>
-                      <TableCell align="right">{formatUsd(level.total, { decimals: 2 })}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+          <div
+            className={cn(
+              "so4-depth-data-table overflow-x-auto px-3 pb-2",
+              !showTable && !highContrast && "hidden"
+            )}
+            id="depth-data-table"
+            data-forced-colors-fallback
+          >
+            <Table>
+              <TableHeader>
+                <TableHeadRow>
+                  <TableHead>Type</TableHead>
+                  <TableHead align="right">Price</TableHead>
+                  <TableHead align="right">Size</TableHead>
+                  <TableHead align="right">Total</TableHead>
+                </TableHeadRow>
+              </TableHeader>
+              <TableBody>
+                {/* Bids */}
+                {bids.map((level) => (
+                  <TableRow key={`bid-${level.price}`} interactive={false}>
+                    <TableCell className="text-long">Bid</TableCell>
+                    <TableCell align="right">
+                      {formatUsd(level.price, { decimals: 4 })}
+                    </TableCell>
+                    <TableCell align="right">
+                      {formatUsd(level.size, { decimals: 2 })}
+                    </TableCell>
+                    <TableCell align="right">
+                      {formatUsd(level.total, { decimals: 2 })}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {/* Asks */}
+                {asks.map((level) => (
+                  <TableRow key={`ask-${level.price}`} interactive={false}>
+                    <TableCell className="text-short">Ask</TableCell>
+                    <TableCell align="right">
+                      {formatUsd(level.price, { decimals: 4 })}
+                    </TableCell>
+                    <TableCell align="right">
+                      {formatUsd(level.size, { decimals: 2 })}
+                    </TableCell>
+                    <TableCell align="right">
+                      {formatUsd(level.total, { decimals: 2 })}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

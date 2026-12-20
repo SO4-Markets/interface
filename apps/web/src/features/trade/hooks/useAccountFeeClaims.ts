@@ -28,11 +28,12 @@ export type UseAccountFeeClaimsResult = {
   error: Error | null
   isDisabled: boolean
   fetchNextPage: () => void
+  refetch: () => Promise<unknown>
 }
 
 export function useAccountFeeClaims(
   account: string | null,
-  feeType: string | null = null,
+  feeType: string | null = null
 ): UseAccountFeeClaimsResult {
   const enabled = INDEXER_CONFIG.enabled && !!account
   const document = getAccountFeeClaimsPagedDocument(feeType)
@@ -50,7 +51,7 @@ export function useAccountFeeClaims(
           offset: 0,
           ...(feeType ? { feeType } : {}),
         },
-        { signal },
+        { signal }
       )
       return result.feeClaims.nodes
     },
@@ -59,7 +60,7 @@ export function useAccountFeeClaims(
       nextRetainedPrefixSize(
         lastPage.length,
         lastPageParam,
-        FEE_CLAIMS_PAGE_SIZE,
+        FEE_CLAIMS_PAGE_SIZE
       ),
     enabled,
     ...queryPolicy("history"),
@@ -75,12 +76,13 @@ export function useAccountFeeClaims(
       error: null,
       isDisabled: true,
       fetchNextPage: () => {},
+      refetch: async () => {},
     }
   }
 
   const data = mergePagesByStableId(
     query.data?.pages ?? [],
-    (claim) => claim.id,
+    (claim) => claim.id
   )
 
   return {
@@ -94,12 +96,13 @@ export function useAccountFeeClaims(
     fetchNextPage: () => {
       void query.fetchNextPage()
     },
+    refetch: () => query.refetch().then(() => undefined),
   }
 }
 
 /** Funding history shares FeeClaim identity/pagination with other fee history. */
 export function useAccountFundingHistory(
-  account: string | null,
+  account: string | null
 ): UseAccountFeeClaimsResult {
   return useAccountFeeClaims(account, "funding")
 }

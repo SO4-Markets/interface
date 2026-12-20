@@ -4,7 +4,7 @@ import { useFocusTrap } from "@workspace/ui/hooks/use-focus-trap"
 import { HamburgerButton, SiteLogo, useMobileMenu } from "@/ui/nav/primitives"
 import { useScrollHeader } from "@/shared/hooks/useScrollHeader"
 import { externalLinkProps } from "@/shared/lib/external-link"
-import { SOCIAL_URLS } from "@/shared/lib/site-identity"
+import { DOCS_URL, SOCIAL_URLS } from "@/shared/lib/site-identity"
 
 const NAV_LINKS: Array<{
   label: string
@@ -117,7 +117,8 @@ export function HeaderMenu() {
             ))}
             <li>
               <a
-                href="#"
+                href={DOCS_URL}
+                {...externalLinkProps}
                 className="text-14 font-medium tracking-[-0.448px] text-white/80 transition-colors duration-180 hover:text-white"
               >
                 Docs
@@ -159,10 +160,7 @@ export function HeaderMenu() {
       >
         <ul className="flex flex-1 flex-col overflow-y-auto overscroll-contain px-4">
           {NAV_LINKS.map(({ label, to }) => (
-            <li
-              key={label}
-              className="border-t-hairline border-gmx-slate-600"
-            >
+            <li key={label} className="border-t-hairline border-gmx-slate-600">
               <Link
                 to={to}
                 className="block py-4 text-16 font-medium text-white"
@@ -174,7 +172,8 @@ export function HeaderMenu() {
           ))}
           <li className="border-t-hairline border-gmx-slate-600">
             <a
-              href="#"
+              href={DOCS_URL}
+              {...externalLinkProps}
               className="block py-4 text-16 font-medium text-white"
               onClick={close}
             >
@@ -189,7 +188,12 @@ export function HeaderMenu() {
           <p className="text-12 text-gmx-slate-500">Driven by our community</p>
           <div className="mt-3 flex gap-4">
             {SOCIALS.map(({ label, href }) => (
-              <a key={label} href={href} {...externalLinkProps} className="text-12 text-gmx-slate-400">
+              <a
+                key={label}
+                href={href}
+                {...externalLinkProps}
+                className="text-12 text-gmx-slate-400"
+              >
                 {label}
               </a>
             ))}

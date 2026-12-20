@@ -1,9 +1,9 @@
 import { useDirection } from "@workspace/ui/components/direction-provider"
-import { REPO_URL } from "@/shared/lib/site-identity"
-import { externalLinkProps } from "@/shared/lib/external-link"
 import { GalleryLayout } from "./GalleryLayout"
 import { GalleryPrimitives } from "./GalleryPrimitives"
 import { GalleryShowcase } from "./GalleryShowcase"
+import { externalLinkProps } from "@/shared/lib/external-link"
+import { REPO_URL } from "@/shared/lib/site-identity"
 
 /**
  * DS-047 / DS-049: a living catalogue of packages/ui primitives, rendered

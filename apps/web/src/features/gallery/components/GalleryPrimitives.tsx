@@ -20,9 +20,9 @@ import {
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip"
 import { VisuallyHidden } from "@workspace/ui/components/visually-hidden"
+import { Section } from "./GallerySection"
 import { ChangelogCategoryBadge } from "@/features/changelog/components/ChangelogCategoryBadge"
 import { CHANGELOG_ENTRY_TYPES } from "@/features/changelog/types"
-import { Section } from "./GallerySection"
 
 const BUTTON_VARIANTS = [
   "default",

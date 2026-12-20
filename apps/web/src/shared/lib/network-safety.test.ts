@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { assertOnlineForTransaction, OFFLINE_TRANSACTION_MESSAGE } from "./network-safety"
+import { OFFLINE_TRANSACTION_MESSAGE, assertOnlineForTransaction } from "./network-safety"
 
 function setOnline(online: boolean) {
   Object.defineProperty(navigator, "onLine", { configurable: true, value: online })
