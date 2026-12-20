@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Order book: depth frames and snapshots with a malformed row (truncated, negative, `NaN` or trailing-junk price or size) are now rejected whole before either side of the book changes, and counted toward the feed's degraded health. Zero-size deletions still apply. ([#1169](https://github.com/SO4-Markets/interface/issues/1169)) <!-- so4: area=trade -->
+
 ### Security
 
 ## [0.4.0] - 2026-08-24

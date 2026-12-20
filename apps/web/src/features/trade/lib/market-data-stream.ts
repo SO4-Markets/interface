@@ -41,11 +41,43 @@ type RawBook = {
   lastUpdateId: number
 }
 
-/** A depth frame must carry both sides as arrays and a numeric revision to be applied. */
+/** A plain unsigned decimal. Rejects signs, exponents, `NaN`, blanks and trailing junk that `parseFloat` would accept. */
+const PLAIN_DECIMAL = /^\d+(?:\.\d+)?$/
+
+/**
+ * One `[price, size]` depth row. The price must be a finite number above zero.
+ * The size must be a finite number of zero or more: `0` is how a level is
+ * deleted, so it stays valid.
+ */
+export function isValidDepthRow(row: unknown): boolean {
+  if (!Array.isArray(row) || row.length !== 2) return false
+  const [price, size] = row as [unknown, unknown]
+  if (typeof price !== "string" || typeof size !== "string") return false
+  if (!PLAIN_DECIMAL.test(price) || !PLAIN_DECIMAL.test(size)) return false
+  const p = Number(price)
+  const q = Number(size)
+  return Number.isFinite(p) && p > 0 && Number.isFinite(q) && q >= 0
+}
+
+/** Every row of one side must be valid; a single bad row rejects the whole side. */
+export function isValidDepthSide(side: unknown): boolean {
+  return Array.isArray(side) && side.every(isValidDepthRow)
+}
+
+/**
+ * A depth frame must carry a numeric revision and both sides as arrays whose
+ * rows are all valid. The check covers every row of both sides before anything
+ * is applied, so a bad ask cannot leave the bids half-updated.
+ */
 export function isValidDepthMsg(data: unknown): boolean {
   if (typeof data !== "object" || data === null) return false
   const m = data as { b?: unknown; a?: unknown; u?: unknown }
-  return Array.isArray(m.b) && Array.isArray(m.a) && typeof m.u === "number" && Number.isFinite(m.u)
+  return (
+    typeof m.u === "number" &&
+    Number.isFinite(m.u) &&
+    isValidDepthSide(m.b) &&
+    isValidDepthSide(m.a)
+  )
 }
 
 export function applyDelta(map: Map<string, string>, entries: Array<[string, string]>) {
@@ -655,6 +687,20 @@ class SharedMarketSubscription {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as BinanceSnapshot
       if (this.isDestroyed) return
+
+      // A snapshot is held to the same row rules as a delta, and is rejected
+      // whole: the book stays as it was and the failure is counted.
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        typeof data.lastUpdateId !== "number" ||
+        !Number.isFinite(data.lastUpdateId) ||
+        !isValidDepthSide(data.bids) ||
+        !isValidDepthSide(data.asks)
+      ) {
+        recordMalformed(this.telemetry, Date.now())
+        throw new Error("Malformed depth snapshot")
+      }
 
       this.book.lastUpdateId = data.lastUpdateId
       this.book.bids = new Map(data.bids)
