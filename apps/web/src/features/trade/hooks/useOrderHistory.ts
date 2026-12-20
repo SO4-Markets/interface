@@ -61,6 +61,7 @@ export type UseOrderHistoryResult = {
   error: Error | null
   isDisabled: boolean
   fetchNextPage: () => void
+  refetch: () => Promise<unknown>
 }
 
 const EMPTY_TOTALS: OrderHistoryTotals = {
@@ -91,7 +92,7 @@ function toOrderHistorySource(order: IndexedOrder): OrderHistorySource {
 
 export function useOrderHistory(
   account: string | null,
-  filters: OrderHistoryFilters,
+  filters: OrderHistoryFilters
 ): UseOrderHistoryResult {
   const normal = normaliseOrderHistoryFilters(filters)
   const { marketKey, stage, range } = normal
@@ -110,17 +111,13 @@ export function useOrderHistory(
           offset: 0,
           ...(marketKey ? { marketKey } : {}),
         },
-        { signal },
+        { signal }
       )
       return result.orders.nodes
     },
     initialPageParam: ORDERS_PAGE_SIZE,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      nextRetainedPrefixSize(
-        lastPage.length,
-        lastPageParam,
-        ORDERS_PAGE_SIZE,
-      ),
+      nextRetainedPrefixSize(lastPage.length, lastPageParam, ORDERS_PAGE_SIZE),
     enabled,
     ...queryPolicy("history"),
   })
@@ -133,7 +130,7 @@ export function useOrderHistory(
 
   const rows = useMemo(
     () => buildRows(pages, changes, marketKey, stage, range),
-    [pages, changes, marketKey, stage, range],
+    [pages, changes, marketKey, stage, range]
   )
 
   const totals = useMemo(
@@ -145,9 +142,9 @@ export function useOrderHistory(
           remainingSizeUsd: accumulator.remainingSizeUsd + row.remainingSizeUsd,
           fillCount: accumulator.fillCount + row.fillCount,
         }),
-        { ...EMPTY_TOTALS },
+        { ...EMPTY_TOTALS }
       ),
-    [rows],
+    [rows]
   )
 
   if (!INDEXER_CONFIG.enabled) {
@@ -161,6 +158,7 @@ export function useOrderHistory(
       error: null,
       isDisabled: true,
       fetchNextPage: () => {},
+      refetch: async () => {},
     }
   }
 
@@ -176,6 +174,7 @@ export function useOrderHistory(
     fetchNextPage: () => {
       void query.fetchNextPage()
     },
+    refetch: () => query.refetch().then(() => undefined),
   }
 }
 
@@ -184,14 +183,13 @@ function buildRows(
   changes: Parameters<typeof toFillRecords>[0],
   marketKey: string | null,
   stage: OrderHistoryFilters["stage"],
-  range: OrderHistoryFilters["range"],
+  range: OrderHistoryFilters["range"]
 ): Array<OrderHistoryRow> {
-  const sources = mergePagesByStableId(
-    pages ?? [],
-    (order) => order.key,
-  ).map(toOrderHistorySource)
+  const sources = mergePagesByStableId(pages ?? [], (order) => order.key).map(
+    toOrderHistorySource
+  )
   const built = dedupeOrderHistoryRows(
-    buildOrderHistoryRows(sources, toFillRecords(changes)),
+    buildOrderHistoryRows(sources, toFillRecords(changes))
   )
   return filterOrderHistoryRows(built, { marketKey, stage, range })
 }

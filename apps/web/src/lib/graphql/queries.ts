@@ -29,7 +29,7 @@ export type TypedDocumentNode<TResult, TVariables> = {
 }
 
 function gql<TResult, TVariables = Record<string, never>>(
-  query: string,
+  query: string
 ): TypedDocumentNode<TResult, TVariables> {
   return {
     kind: "Document",
@@ -123,7 +123,10 @@ export const GET_ACCOUNT_ORDERS = gql<
 // Market and Pool Queries
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const GET_MARKETS = gql<{ markets: { nodes: Array<Market> } }, Record<string, never>>(`
+export const GET_MARKETS = gql<
+  { markets: { nodes: Array<Market> } },
+  Record<string, never>
+>(`
   query GetMarkets {
     markets(orderBy: CREATED_TIMESTAMP_DESC) {
       nodes {
@@ -146,7 +149,11 @@ export const GET_MARKETS = gql<{ markets: { nodes: Array<Market> } }, Record<str
 `)
 
 export const GET_MARKET_RISK_PARAMS = gql<
-  { markets: { nodes: Array<Pick<Market, "key" | "status" | "latestConfigSnapshot">> } },
+  {
+    markets: {
+      nodes: Array<Pick<Market, "key" | "status" | "latestConfigSnapshot">>
+    }
+  },
   { marketKey: string }
 >(`
   query GetMarketRiskParams($marketKey: String!) {
@@ -406,9 +413,7 @@ const FEE_CLAIM_FIELDS = `
         token { address symbol decimals }
 `
 
-export function getAccountFeeClaimsPagedDocument(
-  feeType?: string | null,
-) {
+export function getAccountFeeClaimsPagedDocument(feeType?: string | null) {
   const hasFeeType = typeof feeType === "string" && feeType.length > 0
   const variables = hasFeeType
     ? "$account: String!, $feeType: String!, $first: Int!, $offset: Int!"
@@ -514,7 +519,8 @@ function buildPagedQueryParts(options: HistoryFilterOptions): {
     return {
       filter:
         "account: { equalTo: $account }, market: { key: { equalTo: $marketKey } }",
-      variables: "$account: String!, $marketKey: String!, $first: Int!, $offset: Int!",
+      variables:
+        "$account: String!, $marketKey: String!, $first: Int!, $offset: Int!",
     }
   }
   return {
@@ -558,7 +564,7 @@ export function getAccountOrdersPagedDocument(options: HistoryFilterOptions) {
 
 /** Executed fills (position changes), newest first, same determinism rules. */
 export function getAccountPositionChangesPagedDocument(
-  options: HistoryFilterOptions,
+  options: HistoryFilterOptions
 ) {
   const { filter, variables } = buildPagedQueryParts(options)
   return gql<PagedFillHistoryResult, PagedHistoryVariables>(`
@@ -603,6 +609,10 @@ export type LandingAggregateStatsResult = {
 }
 
 export type LandingAggregateStatsVariables = {
+  first: number
+  offset: number
+}
+
 // Reward distribution history (issue 1113)
 //
 // Built from fragments for the same reason as the history documents above: an
@@ -617,7 +627,9 @@ export type PagedRewardDistributionsVariables = {
   epoch?: number
 }
 
-export function getAccountRewardDistributionsPagedDocument(epoch?: number | null) {
+export function getAccountRewardDistributionsPagedDocument(
+  epoch?: number | null
+) {
   const hasEpoch = typeof epoch === "number" && Number.isInteger(epoch)
   const variables = hasEpoch
     ? "$account: String!, $epoch: Int!, $first: Int!, $offset: Int!"
@@ -662,7 +674,9 @@ export type MarketFeeActivityNode = Pick<
   PositionChange,
   "id" | "borrowingFeeUsd" | "positionFeeAmount" | "timestamp"
 > & {
-  position: { collateralToken: { symbol: string | null; decimals: number | null } | null } | null
+  position: {
+    collateralToken: { symbol: string | null; decimals: number | null } | null
+  } | null
 }
 
 export type MarketFeeActivityVariables = {
@@ -683,6 +697,21 @@ export const GET_LANDING_AGGREGATE_STATS = gql<
 >(`
   query GetLandingAggregateStats($first: Int!, $offset: Int!) {
     positionChanges(
+      orderBy: [TIMESTAMP_ASC, ID_ASC]
+      first: $first
+      offset: $offset
+    ) {
+      totalCount
+      nodes {
+        id
+        account
+        status
+        sizeDeltaUsd
+      }
+    }
+  }
+`)
+
 /** Fee-bearing position changes in one market since a timestamp, oldest first. */
 export const GET_MARKET_FEE_ACTIVITY = gql<
   { positionChanges: { nodes: Array<MarketFeeActivityNode> } },
@@ -699,11 +728,6 @@ export const GET_MARKET_FEE_ACTIVITY = gql<
       offset: $offset
     ) {
       totalCount
-      nodes {
-        id
-        account
-        status
-        sizeDeltaUsd
       nodes {
         id
         borrowingFeeUsd

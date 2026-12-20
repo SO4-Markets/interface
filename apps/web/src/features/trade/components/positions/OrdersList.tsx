@@ -7,12 +7,14 @@ import { Numeric } from "@workspace/ui/components/numeric"
 import { EmptyState, LoadingCardsState } from "@workspace/ui/components/states"
 import { useOrdersWithIndexer } from "../../hooks/useOrdersWithIndexer"
 import { amendOrderViaReplace, cancelOrder } from "../../lib/stellar"
-import {   getOrderAmendCapability } from "../../lib/order-amendment"
-import { AmendOrderDialog  } from "./AmendOrderDialog"
+import { getOrderAmendCapability } from "../../lib/order-amendment"
+import { AmendOrderDialog } from "./AmendOrderDialog"
 import { AccountOrderCard } from "./AccountRowDetails"
-import type {AmendPayload, AmendReplaceOutcome} from "../../lib/order-amendment";
-import type {AmendTarget} from "./AmendOrderDialog";
-import type { OrderLifecycleStage } from "../../lib/order-lifecycle"
+import type {
+  AmendPayload,
+  AmendReplaceOutcome,
+} from "../../lib/order-amendment"
+import type { AmendTarget } from "./AmendOrderDialog"
 import type { Column } from "@workspace/ui/components/data-table"
 import type { OrderWithIndexer } from "../../hooks/useOrdersWithIndexer"
 import type { OrderKey } from "@/lib/contracts"
@@ -22,7 +24,7 @@ function toOrderKey(order: OrderWithIndexer): OrderKey {
   return order.key
 }
 
-function toLifecycleStage(order: OrderWithIndexer): OrderLifecycleStage {
+function toLifecycleStage(order: OrderWithIndexer) {
   if (order.awaitingIndex) return "pending"
   if (order.status === "frozen") return "frozen"
   return "accepted"
@@ -57,7 +59,9 @@ export function OrdersList() {
     }
   }
 
-  async function handleAmend(payload: AmendPayload): Promise<AmendReplaceOutcome> {
+  async function handleAmend(
+    payload: AmendPayload
+  ): Promise<AmendReplaceOutcome> {
     if (!amending) throw new Error("No order selected for amendment.")
     const target = amending
     setAmendError(null)
@@ -77,14 +81,14 @@ export function OrdersList() {
         stage: toLifecycleStage(target),
         awaitingIndex: target.awaitingIndex,
       },
-      payload,
+      payload
     )
     if (outcome.status === "replace-failed") {
       // Original is gone: close the dialog and surface the terminal state in
       // the table banner — never render the cancelled row as live.
       setAmending(null)
       setAmendError(
-        `Order cancelled, but the replacement failed: ${outcome.error}. Place a new order manually.`,
+        `Order cancelled, but the replacement failed: ${outcome.error}. Place a new order manually.`
       )
     }
     return outcome
@@ -102,7 +106,13 @@ export function OrdersList() {
             {o.isLong ? "Long" : "Short"}
           </StatusBadge>
           <StatusBadge variant={o.status === "frozen" ? "warning" : "neutral"}>
-            {cancelling === o.key ? "Cancelling" : o.awaitingIndex ? "Pending index" : o.status === "frozen" ? "Frozen" : "Open"}
+            {cancelling === o.key
+              ? "Cancelling"
+              : o.awaitingIndex
+                ? "Pending index"
+                : o.status === "frozen"
+                  ? "Frozen"
+                  : "Open"}
           </StatusBadge>
         </div>
       ),
@@ -110,7 +120,9 @@ export function OrdersList() {
     {
       id: "type",
       header: "Type",
-      accessor: (o) => <span className="text-muted-foreground">{o.orderType}</span>,
+      accessor: (o) => (
+        <span className="text-muted-foreground">{o.orderType}</span>
+      ),
     },
     {
       id: "size",
@@ -126,14 +138,17 @@ export function OrdersList() {
     {
       id: "trigger",
       header: "Trigger",
-      accessor: (o) => o.limitOrTrigger === "market" ? (
-        <span className="text-muted-foreground">Market</span>
-      ) : (
-        <div>
-          <span className="text-muted-foreground">{o.limitOrTrigger === "limit" ? "Limit" : "Trigger"}: </span>
-          <Numeric value={o.triggerPrice} format="usd" />
-        </div>
-      ),
+      accessor: (o) =>
+        o.limitOrTrigger === "market" ? (
+          <span className="text-muted-foreground">Market</span>
+        ) : (
+          <div>
+            <span className="text-muted-foreground">
+              {o.limitOrTrigger === "limit" ? "Limit" : "Trigger"}:{" "}
+            </span>
+            <Numeric value={o.triggerPrice} format="usd" />
+          </div>
+        ),
     },
     {
       id: "created",
@@ -159,8 +174,16 @@ export function OrdersList() {
               size="xs"
               variant="outline"
               disabled={!capability.canAmend || o.awaitingIndex}
-              title={capability.canAmend ? "Amend via cancel-and-replace (loses queue priority)" : (capability.reason ?? "Cannot amend")}
-              aria-label={capability.canAmend ? `Amend ${o.marketName} order` : `Amend unavailable: ${capability.reason ?? "unsupported"}`}
+              title={
+                capability.canAmend
+                  ? "Amend via cancel-and-replace (loses queue priority)"
+                  : (capability.reason ?? "Cannot amend")
+              }
+              aria-label={
+                capability.canAmend
+                  ? `Amend ${o.marketName} order`
+                  : `Amend unavailable: ${capability.reason ?? "unsupported"}`
+              }
               onClick={() => {
                 setAmendError(null)
                 setAmending(o)
@@ -182,17 +205,26 @@ export function OrdersList() {
     },
   ]
 
-  const attachMobileOrder = useAnimatedRows(orders, (order) => order.clientOrderId, true, isLoading)
+  const attachMobileOrder = useAnimatedRows(
+    orders,
+    (order) => order.clientOrderId,
+    true,
+    isLoading
+  )
 
   return (
     <>
       {isDisabled && (
-        <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-xs text-amber-500">
-          ⚠️ Indexer disabled - Order history unavailable. Showing live contract data only.
+        <div className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs text-amber-500">
+          ⚠️ Indexer disabled - Order history unavailable. Showing live contract
+          data only.
         </div>
       )}
       {amendError && (
-        <p role="alert" className="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
+        <p
+          role="alert"
+          className="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive"
+        >
           {amendError}
         </p>
       )}
@@ -203,18 +235,34 @@ export function OrdersList() {
           ariaLabel="Open orders"
           animateRows
           isLoading={isLoading}
-          emptyMessage={isDisabled ? "Indexer disabled - showing contract-only data" : "No open orders"}
+          emptyMessage={
+            isDisabled
+              ? "Indexer disabled - showing contract-only data"
+              : "No open orders"
+          }
           keyExtractor={(o) => o.clientOrderId}
         />
       </div>
       {/* Narrow-screen cards mirror the table with identical labels and actions (OB-090). */}
-      <div className="space-y-2 p-3 md:hidden" role="list" aria-label="Open orders">
+      <div
+        className="space-y-2 p-3 md:hidden"
+        role="list"
+        aria-label="Open orders"
+      >
         {isLoading ? (
           <LoadingCardsState count={3} label="Loading orders…" />
         ) : orders.length === 0 ? (
           <EmptyState
-            title={isDisabled ? "Indexer disabled - showing contract-only data" : "No open orders"}
-            description={isDisabled ? "Showing contract-only data" : "Orders will appear here once placed."}
+            title={
+              isDisabled
+                ? "Indexer disabled - showing contract-only data"
+                : "No open orders"
+            }
+            description={
+              isDisabled
+                ? "Showing contract-only data"
+                : "Orders will appear here once placed."
+            }
           />
         ) : (
           orders.map((o) => {
@@ -224,17 +272,40 @@ export function OrdersList() {
               awaitingIndex: o.awaitingIndex,
             })
             const statusLabel =
-              cancelling === o.key ? "Cancelling" : o.awaitingIndex ? "Pending index" : o.status === "frozen" ? "Frozen" : "Open"
+              cancelling === o.key
+                ? "Cancelling"
+                : o.awaitingIndex
+                  ? "Pending index"
+                  : o.status === "frozen"
+                    ? "Frozen"
+                    : "Open"
             return (
-              <div key={o.clientOrderId} ref={(node) => attachMobileOrder(o.clientOrderId, node)} role="listitem">
+              <div
+                key={o.clientOrderId}
+                ref={(node) => attachMobileOrder(o.clientOrderId, node)}
+                role="listitem"
+              >
                 <AccountOrderCard
                   rowKey={o.clientOrderId}
                   marketName={o.marketName}
-                  sideBadge={{ label: o.isLong ? "Long" : "Short", variant: o.isLong ? "success" : "danger" }}
-                  statusBadge={{ label: statusLabel, variant: o.status === "frozen" ? "warning" : "neutral" }}
+                  sideBadge={{
+                    label: o.isLong ? "Long" : "Short",
+                    variant: o.isLong ? "success" : "danger",
+                  }}
+                  statusBadge={{
+                    label: statusLabel,
+                    variant: o.status === "frozen" ? "warning" : "neutral",
+                  }}
                   summarySizeUsd={o.sizeUsd}
                   fields={[
-                    { label: "Type", value: <span className="text-muted-foreground">{o.orderType}</span> },
+                    {
+                      label: "Type",
+                      value: (
+                        <span className="text-muted-foreground">
+                          {o.orderType}
+                        </span>
+                      ),
+                    },
                     {
                       label: "Original / remaining",
                       value: (
@@ -253,7 +324,10 @@ export function OrdersList() {
                         ) : (
                           <span>
                             <span className="text-muted-foreground">
-                              {o.limitOrTrigger === "limit" ? "Limit" : "Trigger"}:{" "}
+                              {o.limitOrTrigger === "limit"
+                                ? "Limit"
+                                : "Trigger"}
+                              :{" "}
                             </span>
                             <Numeric value={o.triggerPrice} format="usd" />
                           </span>
@@ -261,14 +335,20 @@ export function OrdersList() {
                     },
                     {
                       label: "Created",
-                      value: <span className="text-muted-foreground">{new Date(o.updatedAt).toLocaleTimeString()}</span>,
+                      value: (
+                        <span className="text-muted-foreground">
+                          {new Date(o.updatedAt).toLocaleTimeString()}
+                        </span>
+                      ),
                     },
                   ]}
                   actions={[
                     {
                       label: "Edit",
                       disabled: !capability.canAmend || o.awaitingIndex,
-                      disabledReason: capability.canAmend ? "Unavailable while pending" : (capability.reason ?? "Unsupported"),
+                      disabledReason: capability.canAmend
+                        ? "Unavailable while pending"
+                        : (capability.reason ?? "Unsupported"),
                       onClick: () => {
                         setAmendError(null)
                         setAmending(o)

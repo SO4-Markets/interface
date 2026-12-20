@@ -7,7 +7,7 @@ import { Stat } from "@workspace/ui/components/stat"
 import { useEarnStats } from "../../hooks/use-earn-data"
 import { claimRewards } from "../../lib/earn"
 import { formatPct, formatUsd } from "@/shared/lib/format"
-
+import { useWalletStore } from "@/features/wallet/store/wallet-store"
 
 function InfoIcon() {
   return (
@@ -48,12 +48,14 @@ export function RewardsBar() {
   const [bannerOpen, setBannerOpen] = useState(true)
   const { data: stats, isLoading } = useEarnStats()
   const [claiming, setClaiming] = useState(false)
+  const address = useWalletStore((state) => state.address)
+  const isConnected = useWalletStore((state) => state.status === "connected")
 
   async function handleClaim() {
+    if (!address || !isConnected) return
     setClaiming(true)
     try {
-      // TODO: pass real wallet account address from wallet context
-      await claimRewards("DUMMY_ACCOUNT")
+      await claimRewards(address)
     } finally {
       setClaiming(false)
     }
@@ -67,10 +69,10 @@ export function RewardsBar() {
         <Alert variant="info" className="rounded-xl">
           <InfoIcon />
           <p className="flex-1 text-xs leading-relaxed">
-            Protocol fees are accumulating in the Treasury for SO4 buybacks. Rewards will be
-            distributed to stakers proportional to staking power{" "}
-            <span className="font-medium">(duration × amount staked)</span> when the buyback
-            threshold is reached.
+            Protocol fees are accumulating in the Treasury for SO4 buybacks.
+            Rewards will be distributed to stakers proportional to staking power{" "}
+            <span className="font-medium">(duration × amount staked)</span> when
+            the buyback threshold is reached.
           </p>
           <button
             aria-label="Dismiss"
@@ -131,7 +133,7 @@ export function RewardsBar() {
             size="lg"
             isLoading={claiming}
             loadingText="Claiming…"
-            disabled={!hasPendingRewards}
+            disabled={!hasPendingRewards || !address || !isConnected}
             onClick={() => void handleClaim()}
             className="h-9 gap-2 text-xs"
           >

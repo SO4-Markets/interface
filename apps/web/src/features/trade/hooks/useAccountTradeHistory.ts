@@ -18,6 +18,7 @@ export type UseAccountTradeHistoryResult = {
   isLoading: boolean
   error: Error | null
   isDisabled: boolean
+  refetch: () => Promise<unknown>
 }
 
 /**
@@ -33,14 +34,20 @@ const NO_HISTORY: Array<PositionChange> = []
  *
  * @param account - The account address to fetch trade history for
  */
-export function useAccountTradeHistory(account: string | null): UseAccountTradeHistoryResult {
-  const { data, error, isLoading } = useQuery({
+export function useAccountTradeHistory(
+  account: string | null
+): UseAccountTradeHistoryResult {
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: indexerQueryKeys.tradeHistory.byAccount(account ?? ""),
     queryFn: async ({ signal }) => {
       if (!INDEXER_CONFIG.enabled || !account) {
         return []
       }
-      const result = await executeGraphQLQuery(GET_ACCOUNT_POSITION_CHANGES, { account }, { signal })
+      const result = await executeGraphQLQuery(
+        GET_ACCOUNT_POSITION_CHANGES,
+        { account },
+        { signal }
+      )
       return result.positionChanges.nodes
     },
     enabled: INDEXER_CONFIG.enabled && !!account,
@@ -53,6 +60,7 @@ export function useAccountTradeHistory(account: string | null): UseAccountTradeH
       error: null,
       isLoading: false,
       isDisabled: true,
+      refetch: async () => {},
     }
   }
 
@@ -61,5 +69,6 @@ export function useAccountTradeHistory(account: string | null): UseAccountTradeH
     error: error,
     isLoading,
     isDisabled: false,
+    refetch: () => refetch().then(() => undefined),
   }
 }
