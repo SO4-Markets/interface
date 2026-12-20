@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
   fireNotification,
   requestNotificationPermission,
+  sanitizePersistedAlerts,
   thresholdErrorMessage,
   usePriceAlertsStore,
   validateThreshold,
@@ -272,5 +273,126 @@ describe("fireNotification — permission-denied fallback", () => {
       expect.stringContaining("ETH/USD"),
       expect.objectContaining({ tag: `price-alert-${alert.id}` }),
     )
+  })
+})
+
+// ─── Recovery from damaged browser storage (#1154) ───────────────────────────
+
+const STORAGE_KEY = "so4-price-alerts-v1"
+
+const goodAlert = (overrides: Record<string, unknown> = {}) => ({
+  id: "a-1",
+  marketName: "BTC/USD",
+  indexTokenAddress: "addr-btc",
+  threshold: 65_000,
+  direction: "above",
+  enabled: true,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  firedAt: null,
+  ...overrides,
+})
+
+describe("sanitizePersistedAlerts", () => {
+  it("returns no alerts when the persisted value is not an array", () => {
+    for (const raw of [undefined, null, "x", 3, {}, { 0: goodAlert() }]) {
+      expect(sanitizePersistedAlerts(raw)).toEqual([])
+    }
+  })
+
+  it("keeps valid records unchanged, including fired and disabled state", () => {
+    const fired = goodAlert({
+      id: "a-2",
+      enabled: false,
+      firedAt: "2026-01-02T00:00:00.000Z",
+      direction: "below",
+    })
+    expect(sanitizePersistedAlerts([goodAlert(), fired])).toEqual([goodAlert(), fired])
+  })
+
+  it.each([
+    ["null", null],
+    ["a primitive", 7],
+    ["an array", []],
+    ["a missing id", goodAlert({ id: undefined })],
+    ["a blank id", goodAlert({ id: "  " })],
+    ["a blank market", goodAlert({ marketName: "" })],
+    ["a missing token address", goodAlert({ indexTokenAddress: undefined })],
+    ["a string threshold", goodAlert({ threshold: "65000" })],
+    ["a zero threshold", goodAlert({ threshold: 0 })],
+    ["a negative threshold", goodAlert({ threshold: -5 })],
+    ["a NaN threshold", goodAlert({ threshold: Number.NaN })],
+    ["an infinite threshold", goodAlert({ threshold: Number.POSITIVE_INFINITY })],
+    ["an unknown direction", goodAlert({ direction: "sideways" })],
+    ["a non-boolean enabled", goodAlert({ enabled: "yes" })],
+    ["a missing createdAt", goodAlert({ createdAt: undefined })],
+    ["a numeric firedAt", goodAlert({ firedAt: 12 })],
+  ])("drops a record with %s", (_label, record) => {
+    expect(sanitizePersistedAlerts([record])).toEqual([])
+  })
+
+  it("keeps the first of two records that share an id", () => {
+    const first = goodAlert({ threshold: 1 })
+    const second = goodAlert({ threshold: 2 })
+    expect(sanitizePersistedAlerts([first, second])).toEqual([first])
+  })
+})
+
+describe("price alerts hydration from storage", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    usePriceAlertsStore.setState({ alerts: [] })
+  })
+
+  const hydrate = async (persistedState: unknown) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: persistedState, version: 0 }))
+    await usePriceAlertsStore.persist.rehydrate()
+    return usePriceAlertsStore.getState()
+  }
+
+  it("keeps only the valid alert out of null entries, string thresholds and duplicate ids", async () => {
+    const valid = goodAlert({ id: "ok", enabled: false, firedAt: "2026-01-03T00:00:00.000Z" })
+    const state = await hydrate({
+      alerts: [
+        null,
+        goodAlert({ id: "str", threshold: "100" }),
+        valid,
+        goodAlert({ id: "ok", threshold: 999 }),
+      ],
+    })
+    expect(state.alerts).toEqual([valid])
+  })
+
+  it("starts empty when the persisted alerts are not an array", async () => {
+    expect((await hydrate({ alerts: "broken" })).alerts).toEqual([])
+    expect((await hydrate({})).alerts).toEqual([])
+  })
+
+  it("starts empty when the stored JSON is unreadable", async () => {
+    localStorage.setItem(STORAGE_KEY, "{not json")
+    await usePriceAlertsStore.persist.rehydrate()
+    expect(usePriceAlertsStore.getState().alerts).toEqual([])
+  })
+
+  it("does not notify for a damaged record, and still notifies for a valid one", async () => {
+    const notify = vi.fn()
+    vi.stubGlobal(
+      "Notification",
+      Object.assign(
+        function Notification(this: unknown, ...args: unknown[]) {
+          notify(...args)
+        },
+        { permission: "granted" },
+      ),
+    )
+    try {
+      await hydrate({ alerts: [goodAlert({ id: "bad", threshold: "100" }), goodAlert({ id: "ok" })] })
+      const { markAlertFired } = usePriceAlertsStore.getState()
+      markAlertFired("bad")
+      expect(notify).not.toHaveBeenCalled()
+      markAlertFired("ok")
+      expect(notify).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

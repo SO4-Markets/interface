@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Price alerts: damaged or hand-edited browser storage no longer breaks the alerts list. Invalid records (null entries, string or non-positive thresholds, duplicate ids) are dropped on load and valid alerts keep their fired and enabled state. ([#1154](https://github.com/SO4-Markets/interface/issues/1154)) <!-- so4: area=trade -->
+
 ### Security
 
 ## [0.4.0] - 2026-08-24
