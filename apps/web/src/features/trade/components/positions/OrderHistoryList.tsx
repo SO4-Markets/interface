@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { getRouteApi } from "@tanstack/react-router"
 import { Button } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { Numeric } from "@workspace/ui/components/numeric"
@@ -50,6 +51,9 @@ function toAmendTarget(row: OrderHistoryRow): AmendTarget {
 }
 
 export function OrderHistoryList() {
+  const tradeRoute = getRouteApi("/trade")
+  const search = tradeRoute.useSearch()
+  const navigate = tradeRoute.useNavigate()
   const account = useWalletStore((state) => state.address)
   const [filters, setFilters] = useState<OrderHistoryFilters>(
     DEFAULT_ORDER_HISTORY_FILTERS
@@ -215,7 +219,15 @@ export function OrderHistoryList() {
     key: TKey,
     value: OrderHistoryFilters[TKey]
   ) => {
-    setFilters((current) => ({ ...current, [key]: value }))
+    setFilters((current) => {
+      const next = { ...current, [key]: value }
+      void navigate({ search: (previous) => ({ ...previous, ...orderHistoryFiltersToSearch(next) }), replace: true, resetScroll: false })
+      return next
+    })
+  }
+  const resetFilters = () => {
+    setFilters(DEFAULT_ORDER_HISTORY_FILTERS)
+    void navigate({ search: (previous) => ({ ...previous, ...orderHistoryFiltersToSearch(DEFAULT_ORDER_HISTORY_FILTERS) }), replace: true, resetScroll: false })
   }
 
   if (history.isDisabled) {
@@ -303,7 +315,7 @@ export function OrderHistoryList() {
                       </Button>
                     ),
                   }
-                : undefined
+                : !orderHistoryFiltersAreDefault(filters) ? { primary: <Button size="sm" variant="outline" onClick={resetFilters}>Reset filters</Button> } : undefined
             }
           />
         ) : (

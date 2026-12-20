@@ -451,6 +451,52 @@ export function fillFiltersAreDefault(filters: FillFilters): boolean {
   )
 }
 
+export function fillFiltersFromSearch(search: Record<string, unknown>): FillFilters {
+  return normaliseFillFilters({ marketKey: search.fillMarket, side: search.fillSide, range: search.fillRange })
+}
+
+export function orderHistoryFiltersFromSearch(search: Record<string, unknown>): OrderHistoryFilters {
+  return normaliseOrderHistoryFilters({ marketKey: search.orderMarket, stage: search.orderStage, range: search.orderRange })
+}
+
+export function fillFiltersToSearch(filters: FillFilters): Record<string, string | undefined> {
+  const normal = normaliseFillFilters(filters)
+  return {
+    fillMarket: normal.marketKey ?? undefined,
+    fillSide: normal.side === "all" ? undefined : normal.side,
+    fillRange: normal.range === "all" ? undefined : normal.range,
+  }
+}
+
+export function orderHistoryFiltersToSearch(filters: OrderHistoryFilters): Record<string, string | undefined> {
+  const normal = normaliseOrderHistoryFilters(filters)
+  return {
+    orderMarket: normal.marketKey ?? undefined,
+    orderStage: normal.stage === "all" ? undefined : normal.stage,
+    orderRange: normal.range === "all" ? undefined : normal.range,
+  }
+}
+
+function csvCell(value: string | number): string {
+  const text = String(value)
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text
+  return `"${safe.replaceAll('"', '""')}"`
+}
+
+export function fillsToCsv(rows: ReadonlyArray<FillRecord>): string {
+  const header = ["id", "market", "side", "size_usd", "execution_price_usd", "fee_usd", "executed_at"]
+  const body = rows.map((row) => [
+    row.id,
+    row.marketName,
+    row.changeType,
+    row.sizeUsd,
+    row.executionPriceUsd,
+    row.positionFeeUsd,
+    new Date(row.timestamp).toISOString(),
+  ].map(csvCell).join(","))
+  return `${header.join(",")}\n${body.join("\n")}\n`
+}
+
 export function filterOrderHistoryRows(
   rows: ReadonlyArray<OrderHistoryRow>,
   filters: OrderHistoryFilters,
