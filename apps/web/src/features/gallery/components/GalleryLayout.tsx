@@ -9,8 +9,8 @@ import { PageHeader } from "@workspace/ui/components/page-header"
 import { ProgressIndicator } from "@workspace/ui/components/progress-indicator"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import type { ProgressIndicatorProps } from "@workspace/ui/components/progress-indicator"
 import { Section } from "./GallerySection"
+import type { ProgressIndicatorProps } from "@workspace/ui/components/progress-indicator"
 
 const AVATAR_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl"] as const
 const PROGRESS_SIZES = ["sm", "md", "lg"] as const

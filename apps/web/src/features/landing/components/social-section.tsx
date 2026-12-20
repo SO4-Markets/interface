@@ -1,7 +1,6 @@
 import { NewsletterForm } from "./newsletter-form"
 import { SocialSlider } from "./social-slider"
 import { FOOTER_LINKS, SOCIAL_URLS } from "@/shared/lib/site-identity"
-import { SOCIAL_URLS } from "@/shared/lib/site-identity"
 import { externalLinkProps } from "@/shared/lib/external-link"
 
 // Counts stay "-" — no social account has a real follower count to report
@@ -34,11 +33,18 @@ export function SocialSection() {
         <div className="mt-9 flex flex-col gap-9 border-t-hairline border-gmx-slate-600 pt-9 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-wrap gap-9">
             {SOCIAL_STATS.map(({ name, value, href }) => (
-              <a key={name} href={href} {...externalLinkProps} className="group">
+              <a
+                key={name}
+                href={href}
+                {...externalLinkProps}
+                className="group"
+              >
                 <div className="text-14 text-gmx-slate-500 transition-colors duration-base group-hover:text-gmx-blue-300 group-focus-visible:text-gmx-blue-300">
                   {name}
                 </div>
-                <div className="mt-1 text-40 font-medium text-white">{value}</div>
+                <div className="mt-1 text-40 font-medium text-white">
+                  {value}
+                </div>
               </a>
             ))}
           </div>

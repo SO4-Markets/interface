@@ -20,4 +20,6 @@ export default [
       ],
     },
   },
+  { ignores: ["**/.output/**", "public/sw.js"] },
+  ...tanstackConfig,
 ]

@@ -24,11 +24,11 @@ import { ConfirmationDialog } from "./ConfirmationDialog"
 import { ApplyReferralCodePrompt } from "./ApplyReferralCodePrompt"
 import { LeverageSlider } from "./LeverageSlider"
 import { SlippageTolerancePopover } from "./SlippageTolerancePopover"
+import { formatTokenLabel } from "./format-token-label"
 import type { TradeMode, TradeType, useTradeState } from "../../hooks/useTradeState"
 import { explorerTxUrl } from "@/app/config/network"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
 import { validatePrice } from "@/lib/input-validation"
-import { formatTokenLabel } from "./format-token-label"
 
 type TradeController = ReturnType<typeof useTradeState>
 

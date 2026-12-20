@@ -48,21 +48,22 @@ export function PriceAlertDialog({
 }: Props) {
   const addAlert = usePriceAlertsStore((s) => s.addAlert)
 
+  const firstMarketAddress =
+    markets.length > 0 ? markets[0].indexTokenAddress : ""
   const [selectedAddress, setSelectedAddress] = useState(
-    defaultMarketAddress ?? markets[0]?.indexTokenAddress ?? "",
+    defaultMarketAddress ?? firstMarketAddress
   )
   const [direction, setDirection] = useState<AlertDirection>("above")
   const [rawThreshold, setRawThreshold] = useState("")
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [permissionDenied, setPermissionDenied] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-
   const thresholdId = useId()
   const marketSelectId = useId()
   const directionId = useId()
 
   function resetForm() {
-    setSelectedAddress(defaultMarketAddress ?? markets[0]?.indexTokenAddress ?? "")
+    setSelectedAddress(defaultMarketAddress ?? firstMarketAddress)
     setDirection("above")
     setRawThreshold("")
     setFieldError(null)
@@ -133,7 +134,11 @@ export function PriceAlertDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           {/* Market selector */}
           <div className="flex flex-col gap-1.5">
             <label
@@ -223,8 +228,8 @@ export function PriceAlertDialog({
 
           {/* Permission hint */}
           <p className="text-xs text-muted-foreground">
-            You will be asked to allow browser notifications. If you decline,
-            an in-app notification will appear instead.
+            You will be asked to allow browser notifications. If you decline, an
+            in-app notification will appear instead.
           </p>
 
           <DialogFooter>

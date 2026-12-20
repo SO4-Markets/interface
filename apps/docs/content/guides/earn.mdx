@@ -1,7 +1,7 @@
 ---
 title: Earn
 description: The earn page portfolio view, how SO4 staking and reward accrual work, and how to claim distributions or compound them.
-updated: 2026-08-31
+updated: 2026-12-20
 status: beta
 ---
 
@@ -21,12 +21,11 @@ page is the single place to read your total yield exposure.
 ## Staking SO4
 
 <Steps>
-1. Hold SO4. The token uses 7 decimals (`SO4_DECIMALS` in `earn.ts`).
-2. Open the **Stake** dialog (`components/stake/StakeDialog.tsx`), enter an
-   amount, and confirm. The app builds a stake transaction
-   (`buildStakeSO4Transaction`), simulates it, and asks your wallet to sign.
-3. On success the toast reads "SO4 staked successfully" and your staking
-   queries refresh.
+  1. Hold SO4. The token uses 7 decimals (`SO4_DECIMALS` in `earn.ts`). 2. Open
+  the **Stake** dialog (`components/stake/StakeDialog.tsx`), enter an amount,
+  and confirm. The app builds a stake transaction (`buildStakeSO4Transaction`),
+  simulates it, and asks your wallet to sign. 3. On success the toast reads "SO4
+  staked successfully" and your staking queries refresh.
 </Steps>
 
 Unstaking is the mirror action (`unstakeSO4`, `buildUnstakeSO4Transaction`).

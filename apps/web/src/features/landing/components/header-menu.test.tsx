@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 
 import { HeaderMenu } from "./header-menu"
 import type { ComponentProps } from "react"
+import { DOCS_URL } from "@/shared/lib/site-identity"
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, ...props }: ComponentProps<"a"> & { to: string }) => (
@@ -84,5 +85,25 @@ describe("HeaderMenu", () => {
     // transformed ancestor becomes the containing block for fixed descendants,
     // which collapses this fixed panel. Keep the panel as a sibling.
     expect(panel?.closest("header")).toBeNull()
+  })
+
+  it("uses the same external Docs destination on desktop and mobile", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    render(<HeaderMenu />)
+
+    const docsLinks = screen.getAllByRole("link", {
+      name: "Docs",
+      hidden: true,
+    })
+    expect(docsLinks).toHaveLength(2)
+    for (const link of docsLinks) {
+      expect(link).toHaveAttribute("href", DOCS_URL)
+      expect(link).toHaveAttribute("target", "_blank")
+      expect(link).toHaveAttribute("rel", "noopener noreferrer")
+    }
   })
 })
