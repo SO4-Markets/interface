@@ -20,6 +20,8 @@ export function useLiveBar(symbol: string | undefined, period: string): OhlcBar 
       return
     }
 
+    // Do not carry the previous market/interval's last bar into the new view.
+    setLiveBar(null)
     const shared = marketSubscriptionManager.getOrCreate(symbol)
     const unsubscribe = shared.subscribeLiveBar(period, (bar) => {
       setLiveBar(bar)
