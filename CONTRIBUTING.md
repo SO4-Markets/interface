@@ -156,8 +156,9 @@ Season order-book work must keep these contracts intact:
 - **Toast.** Extend `@workspace/ui/components/toast` only. Do not install Sonner
   or a second toaster.
 - **Queries.** Use TanStack Query with scoped invalidation after confirmed
-  transactions. Invalidation marks data stale; it does not prove indexer
-  catch-up. Cache `staleTime` and `gcTime` by data class (see
+  transactions. Build every query key with the shared helper, as described in
+  [`docs/query-keys.md`](./docs/query-keys.md). Invalidation marks data stale;
+  it does not prove indexer catch-up. Cache `staleTime` and `gcTime` by data class (see
   `apps/web/src/features/trade/lib/cache-retention-long-session.md`).
 
 ---
