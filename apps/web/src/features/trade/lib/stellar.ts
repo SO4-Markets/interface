@@ -78,6 +78,7 @@ export type IncreaseOrderParams = {
   triggerPrice?: number
   orderType: "MarketIncrease" | "LimitIncrease"
   leverage: number
+  attachedDecreaseOrders?: Array<DecreaseOrderParams>
 }
 
 export type DecreaseOrderParams = {
@@ -148,10 +149,36 @@ export async function createIncreaseOrder(params: IncreaseOrderParams): Promise<
   if (!isValidAccount(params.account)) {
     throw new Error("Connect your wallet before placing an order.")
   }
+  const attachedOrders = params.attachedDecreaseOrders ?? []
+  if (attachedOrders.length > 0) {
+    const support = validateExecutionRequest({
+      attachedOrders: attachedOrders.map((order) => ({
+        type: order.orderType === "LimitDecrease" ? "takeProfit" : "stopLoss",
+        triggerPrice: String(order.triggerPrice ?? 0),
+        sizePct: params.sizeDeltaUsd > 0
+          ? (order.sizeDeltaUsd / params.sizeDeltaUsd) * 100
+          : 0,
+      })),
+    })
+    if (!support.valid) throw new Error(support.reason)
+  }
 
   return submitTx(
     async () => {
-      const tx = await buildCreateOrderTransaction(params.account, toCreateOrderParams(params))
+      const tx = attachedOrders.length > 0
+        ? await buildBatchOrderTransaction(params.account, [
+            {
+              actionType: "createOrder",
+              orderParams: toCreateOrderParams(params),
+              cancelKey: null,
+            },
+            ...attachedOrders.map((order) => ({
+              actionType: "createOrder" as const,
+              orderParams: toDecreaseOrderParams(order),
+              cancelKey: null,
+            })),
+          ])
+        : await buildCreateOrderTransaction(params.account, toCreateOrderParams(params))
       return prepareAndSign(tx, walletKit, NETWORK.networkPassphrase)
     },
     {
