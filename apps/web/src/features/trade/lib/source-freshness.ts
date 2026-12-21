@@ -38,6 +38,7 @@ export type FreshnessReason =
   | "malformed-updates" // frames arrive but keep failing validation
   | "provider-lagging" // provider delivers updates far later than its own timestamps
   | "data-expired" // last valid book is too old to show at all
+  | "buffer-overflow" // #1172: pre-snapshot depth overflowed the replay buffer; a fresh baseline is required
 
 export type FreshnessPolicy = {
   /** Longest silence (no frame of any kind) tolerated on an open transport. */
@@ -79,6 +80,13 @@ export type FeedTelemetry = {
   lastDeliveryDelay: number | null
   consecutiveMalformed: number
   malformedTotal: number
+  /**
+   * #1172: The pre-snapshot depth replay buffer overflowed. Depth is arriving on
+   * a live transport, so this is not silence, but the buffered frames no longer
+   * reconstruct a trustworthy book — a fresh baseline must land before depth is
+   * usable again.
+   */
+  bufferOverflowed: boolean
 }
 
 export function createTelemetry(): FeedTelemetry {
@@ -94,6 +102,7 @@ export function createTelemetry(): FeedTelemetry {
     lastDeliveryDelay: null,
     consecutiveMalformed: 0,
     malformedTotal: 0,
+    bufferOverflowed: false,
   }
 }
 
@@ -165,6 +174,17 @@ export function recordSnapshot(
   t.lastValidUpdateAt = receivedAt
   t.lastValidRevision = revision
   t.consecutiveMalformed = 0
+  // #1172: a fresh baseline landed, so the overflow is resolved.
+  t.bufferOverflowed = false
+}
+
+/**
+ * #1172: The buffered pre-snapshot replay overflowed its cap and was discarded.
+ * Depth is still arriving, but the book cannot be reconstructed from the
+ * buffered frames until a fresh baseline lands, so the feed reads as degraded.
+ */
+export function recordBufferOverflow(t: FeedTelemetry): void {
+  t.bufferOverflowed = true
 }
 
 /** The book was discarded (e.g. resync after reconnect); depth must be rebuilt before use. */
@@ -274,7 +294,14 @@ export function deriveFreshness(
   }
 
   // transport === "open"
-  if (!hasBook) return result(t, now, "unavailable", "awaiting-snapshot", extra)
+  if (!hasBook) {
+    // #1172: depth is arriving but the pre-snapshot replay overflowed its cap
+    // and was discarded, so the book cannot be rebuilt until a fresh baseline
+    // lands. That is degraded, not merely awaiting a first snapshot.
+    return t.bufferOverflowed
+      ? result(t, now, "stale", "buffer-overflow", extra)
+      : result(t, now, "unavailable", "awaiting-snapshot", extra)
+  }
 
   if (validAge !== null && validAge > policy.expireAfterMs) {
     return result(t, now, "unavailable", "data-expired", extra)
@@ -356,6 +383,7 @@ const STALE_MESSAGES: Partial<Record<FreshnessReason, string>> = {
   "transport-silent": "No data received — connection may be dead",
   "malformed-updates": "Receiving invalid updates — showing last valid book",
   "provider-lagging": "Provider is delivering updates late",
+  "buffer-overflow": "Order book out of sync — rebuilding from a fresh snapshot",
 }
 
 type Level = { price: number; size: number }
