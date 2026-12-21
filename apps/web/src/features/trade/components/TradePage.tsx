@@ -7,6 +7,7 @@ import { LiveRegion, useAnnouncer } from "@workspace/ui/components/live-region"
 import { cn } from "@workspace/ui/lib/utils"
 import { useTheme } from "@workspace/ui/components/theme-provider"
 import { useTradeState } from "../hooks/useTradeState"
+import { useMarkets } from "../hooks/useMarkets"
 import { useOrderEventPolling } from "../hooks/useOrderEventPolling"
 import { useBoundedChartHeight } from "../hooks/useBoundedChartHeight"
 import { useLayoutPreferencesStore } from "../store/layout-preferences-store"
@@ -37,6 +38,7 @@ const tradeRoute = getRouteApi("/trade")
 
 export function TradePage() {
   const trade = useTradeState()
+  const { isLoading: marketsLoading, resolveMarketDeepLink } = useMarkets()
   const { setToTokenAddress, setTradeType } = trade
   const account = useWalletStore((state) => state.address)
 
@@ -63,14 +65,42 @@ export function TradePage() {
   const [activePanel, setActivePanel] = useState<"positions" | "orders" | "history" | "trades" | "claims">(
     search.panel ?? "positions"
   )
-  const appliedDeeplink = useRef(false)
+  const [marketFallbackMessage, setMarketFallbackMessage] = useState<string | null>(null)
+  const appliedDeeplink = useRef<string | null>(null)
+  const deeplinkKey = `${search.market ?? ""}\u0000${search.type ?? ""}`
   useEffect(() => {
-    if (appliedDeeplink.current) return
     if (!search.market && !search.type) return
-    appliedDeeplink.current = true
-    if (search.market) setToTokenAddress(search.market)
+    if (search.market && marketsLoading) return
+    if (appliedDeeplink.current === deeplinkKey) return
+    appliedDeeplink.current = deeplinkKey
+
+    if (search.market) {
+      const resolution = resolveMarketDeepLink(search.market)
+      if (resolution.status === "resolved") {
+        setToTokenAddress(resolution.market.indexTokenAddress)
+        setMarketFallbackMessage(null)
+      } else {
+        const fallback = trade.allMarkets.find((market) => market.isDisabled !== true)
+        if (fallback) setToTokenAddress(fallback.indexTokenAddress)
+        setMarketFallbackMessage(
+          fallback
+            ? `Market "${search.market}" is unavailable. Showing ${fallback.name} instead.`
+            : `Market "${search.market}" is unavailable, and no enabled markets are available.`,
+        )
+      }
+    }
+
     if (search.type) setTradeType(search.type === "long" ? "Long" : "Short")
-  }, [search.market, search.type, setToTokenAddress, setTradeType])
+  }, [
+    deeplinkKey,
+    marketsLoading,
+    resolveMarketDeepLink,
+    search.market,
+    search.type,
+    setToTokenAddress,
+    setTradeType,
+    trade.allMarkets,
+  ])
 
   useEffect(() => {
     if (!search.ref) return
@@ -145,6 +175,12 @@ export function TradePage() {
         announcementKey={fillAnnouncer.announcementKey}
         data-testid="order-fill-announcer"
       />
+
+      {marketFallbackMessage && (
+        <p role="status" className="px-4 py-2 text-sm text-muted-foreground">
+          {marketFallbackMessage}
+        </p>
+      )}
 
       {/* Main layout: stacked mobile, stacked-with-tabs tablet, side-by-side desktop */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row md:px-4 lg:flex-row lg:px-6">
