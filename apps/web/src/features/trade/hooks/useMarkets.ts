@@ -6,6 +6,7 @@ import { useTokenList } from "./useTokenList"
 import type { Market } from "../data/markets"
 import { queryPolicy } from "@/shared/lib/query-policies"
 import { syntheticsReaderClient } from "@/lib/contracts"
+import { getEnabledMarketsForIndexToken, resolveTradeMarketDeepLink } from "../lib/market-deeplink"
 
 async function fetchMarkets(): Promise<Array<Market>> {
   const client = syntheticsReaderClient
@@ -22,29 +23,31 @@ async function fetchMarkets(): Promise<Array<Market>> {
 }
 
 export function useMarkets() {
-  const { getToken } = useTokenList()
+  const { tokens, isLoading: tokensLoading } = useTokenList()
 
-  const { data: markets = MARKETS, isLoading, isError } = useQuery<Array<Market>>({
+  const { data: markets = MARKETS, isLoading: marketsLoading, isError } = useQuery<Array<Market>>({
     queryKey: queryKeys.trade.markets(),
     queryFn: fetchMarkets,
     ...queryPolicy("metadata"),
   })
+  const isLoading = marketsLoading || tokensLoading
 
   const getMarket = useMemo(
     () => (address: string) => markets.find((m) => m.address === address),
     [markets],
   )
 
-  const getMarketsForIndexToken = useMemo(
-    () => (indexTokenAddressOrSymbol: string) => {
-      const token = getToken(indexTokenAddressOrSymbol)
-      const tokenAddress = token ? token.address : indexTokenAddressOrSymbol
-      return markets.filter((m) => m.indexTokenAddress === tokenAddress)
-    },
-    [markets, getToken],
+  const resolveMarketDeepLink = useMemo(
+    () => (input: string) => resolveTradeMarketDeepLink(input, markets, tokens, isLoading),
+    [markets, tokens, isLoading],
   )
 
-  return { markets, isLoading, isError, getMarket, getMarketsForIndexToken }
+  const getMarketsForIndexToken = useMemo(
+    () => (input: string) => getEnabledMarketsForIndexToken(input, markets, tokens, isLoading),
+    [markets, tokens, isLoading],
+  )
+
+  return { markets, isLoading, isError, getMarket, getMarketsForIndexToken, resolveMarketDeepLink }
 }
 
 export type { Market }
