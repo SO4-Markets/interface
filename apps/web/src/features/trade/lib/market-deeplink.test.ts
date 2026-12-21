@@ -35,19 +35,21 @@ const tokens: Array<Token> = [
 ]
 
 describe("resolveTradeMarketDeepLink", () => {
-  it("waits for market metadata, then resolves the advertised symbol and testnet token address", () => {
-    expect(resolveTradeMarketDeepLink("BTC", markets, tokens, true)).toEqual({ status: "loading" })
-    expect(resolveTradeMarketDeepLink("BTC", markets, tokens, false)).toEqual({
-      status: "resolved",
-      market: markets[0],
-    })
+  it("waits for market metadata before resolving supported symbols and testnet addresses", () => {
+    for (const input of ["BTC", btcAddress, "UNKNOWN", "DISABLED", "GTESTDISABLED"]) {
+      expect(resolveTradeMarketDeepLink(input, markets, tokens, true)).toEqual({ status: "loading" })
+    }
+
+    const symbolResolution = resolveTradeMarketDeepLink("BTC", markets, tokens, false)
+    expect(symbolResolution).toEqual({ status: "resolved", market: markets[0] })
+    if (symbolResolution.status === "resolved") {
+      expect(symbolResolution.market.indexTokenAddress).toBe(btcAddress)
+    }
+
     expect(resolveTradeMarketDeepLink(btcAddress, markets, tokens, false)).toEqual({
       status: "resolved",
       market: markets[0],
     })
-  })
-
-  it("rejects unknown and disabled markets", () => {
     expect(resolveTradeMarketDeepLink("UNKNOWN", markets, tokens, false)).toEqual({ status: "invalid" })
     expect(resolveTradeMarketDeepLink("DISABLED", markets, tokens, false)).toEqual({ status: "invalid" })
     expect(resolveTradeMarketDeepLink("GTESTDISABLED", markets, tokens, false)).toEqual({ status: "invalid" })
