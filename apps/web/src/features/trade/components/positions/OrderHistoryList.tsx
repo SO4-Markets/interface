@@ -273,7 +273,7 @@ export function OrderHistoryList() {
           ariaLabel="Order history"
           isLoading={history.isLoading}
           error={history.error ? "Order history unavailable" : undefined}
-          onRetry={history.error ? () => history.refetch() : undefined}
+          onRetry={history.error && history.canRetry ? () => history.refetch() : undefined}
           emptyMessage={
             history.error
               ? "Order history unavailable"
@@ -303,7 +303,7 @@ export function OrderHistoryList() {
                 : "No orders found for the selected time range."
             }
             actions={
-              history.error
+              history.error && history.canRetry
                 ? {
                     primary: (
                       <Button

@@ -40,6 +40,7 @@ export type UseAccountFillPagesResult = {
   isDisabled: boolean
   fetchNextPage: () => void
   refetch: () => Promise<unknown>
+  canRetry: boolean
 }
 
 export function useAccountFillPages(
@@ -88,6 +89,7 @@ export function useAccountFillPages(
       isDisabled: true,
       fetchNextPage: () => {},
       refetch: async () => {},
+      canRetry: false,
     }
   }
 
@@ -109,5 +111,6 @@ export function useAccountFillPages(
       void query.fetchNextPage()
     },
     refetch: () => query.refetch().then(() => undefined),
+    canRetry: enabled,
   }
 }
