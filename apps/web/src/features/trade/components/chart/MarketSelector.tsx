@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { activeQueryNetwork } from "../../lib/query-keys"
 import { useTokenPrices } from "../../hooks/useTokenPrices"
@@ -88,12 +88,15 @@ export function MarketSelector({ symbol, onSelect }: Props) {
   const network = activeQueryNetwork()
   const [lists, setLists] = useState(() => readMarketLists(network))
   const [section, setSection] = useState<"All markets" | "Watchlist" | "Recent markets">("All markets")
+  const [reorderFocus, setReorderFocus] = useState<"up" | "down" | null>(null)
   const connected = useWalletStore((state) => Boolean(state.address))
   function updateLists(next: typeof lists) {
     setLists(next)
     saveMarketLists(network, next)
   }
   const inputRef = useRef<HTMLInputElement>(null)
+  const moveUpRef = useRef<HTMLButtonElement>(null)
+  const moveDownRef = useRef<HTMLButtonElement>(null)
   const comboboxId = useId()
   const listboxId = `${comboboxId}-listbox`
 
@@ -117,6 +120,38 @@ export function MarketSelector({ symbol, onSelect }: Props) {
   }, [lists, markets, search, section])
   const highlighted = orderedMarkets.at(activeIndex)
   const watched = highlighted && lists.watchlist.includes(highlighted.indexTokenAddress)
+  const watchlistIndex = highlighted
+    ? lists.watchlist.indexOf(highlighted.indexTokenAddress)
+    : -1
+
+  const moveWatchlist = (delta: number) => {
+    const id = highlighted?.indexTokenAddress
+    const index = id ? lists.watchlist.indexOf(id) : -1
+    const nextIndex = index + delta
+    if (index < 0 || nextIndex < 0 || nextIndex >= lists.watchlist.length) return
+
+    const watchlist = [...lists.watchlist]
+    ;[watchlist[index], watchlist[nextIndex]] = [watchlist[nextIndex], watchlist[index]]
+    updateLists({ ...lists, watchlist })
+
+    const term = search.trim().toLowerCase()
+    const visibleMarkets = watchlist.flatMap((marketId) => {
+      const market = markets.find((item) => item.indexTokenAddress === marketId)
+      return market && !market.isDisabled &&
+        (market.name.toLowerCase().includes(term) || market.indexTokenAddress.toLowerCase().includes(term))
+        ? [market]
+        : []
+    })
+    setActiveIndex(visibleMarkets.findIndex((market) => market.indexTokenAddress === id))
+    setReorderFocus(nextIndex === 0 ? "down" : nextIndex === watchlist.length - 1 ? "up" : delta < 0 ? "up" : "down")
+  }
+
+  useEffect(() => {
+    if (!reorderFocus) return
+    const target = reorderFocus === "up" ? moveUpRef.current : moveDownRef.current
+    target?.focus()
+    setReorderFocus(null)
+  }, [lists.watchlist, reorderFocus])
 
   const selectMarket = (market: Market) => {
     updateLists({ ...lists, recent: [market.indexTokenAddress, ...lists.recent.filter((id) => id !== market.indexTokenAddress)].slice(0, 5) })
@@ -289,11 +324,35 @@ export function MarketSelector({ symbol, onSelect }: Props) {
               ))
             )}
           </ul>
-          {highlighted && <button type="button" className="px-3 py-2 text-xs" onClick={() => {
-            const id = highlighted.indexTokenAddress
-            updateLists({ ...lists, watchlist: watched ? lists.watchlist.filter((value) => value !== id) : [...lists.watchlist, id] })
-            setActiveIndex(0)
-          }}>{watched ? "Remove " + highlighted.name + " from watchlist" : "Add " + highlighted.name + " to watchlist"}</button>}
+          {highlighted && <div className="flex items-center gap-1 px-3 py-2">
+            {section === "Watchlist" && <>
+              <button
+                ref={moveUpRef}
+                type="button"
+                aria-label={`Move ${highlighted.name} up`}
+                disabled={watchlistIndex <= 0}
+                onClick={() => moveWatchlist(-1)}
+                className="rounded-sm border border-border px-2 py-1 text-xs transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Move up
+              </button>
+              <button
+                ref={moveDownRef}
+                type="button"
+                aria-label={`Move ${highlighted.name} down`}
+                disabled={watchlistIndex < 0 || watchlistIndex >= lists.watchlist.length - 1}
+                onClick={() => moveWatchlist(1)}
+                className="rounded-sm border border-border px-2 py-1 text-xs transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Move down
+              </button>
+            </>}
+            <button type="button" className="px-2 py-1 text-xs" onClick={() => {
+              const id = highlighted.indexTokenAddress
+              updateLists({ ...lists, watchlist: watched ? lists.watchlist.filter((value) => value !== id) : [...lists.watchlist, id] })
+              setActiveIndex(0)
+            }}>{watched ? "Remove " + highlighted.name + " from watchlist" : "Add " + highlighted.name + " to watchlist"}</button>
+          </div>}
       </PopoverContent>
      </Popover>
       {symbol && (
