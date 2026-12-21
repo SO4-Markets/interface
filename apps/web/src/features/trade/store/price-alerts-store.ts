@@ -63,6 +63,50 @@ export function thresholdErrorMessage(err: ThresholdValidationError): string {
   }
 }
 
+// ─── Persisted-state recovery ─────────────────────────────────────────────────
+
+function isValidAlert(value: unknown): value is PriceAlert {
+  if (typeof value !== "object" || value === null) return false
+  const a = value as Record<string, unknown>
+  return (
+    typeof a.id === "string" &&
+    a.id.trim() !== "" &&
+    typeof a.marketName === "string" &&
+    a.marketName.trim() !== "" &&
+    typeof a.indexTokenAddress === "string" &&
+    a.indexTokenAddress !== "" &&
+    typeof a.threshold === "number" &&
+    Number.isFinite(a.threshold) &&
+    a.threshold > 0 &&
+    (a.direction === "above" || a.direction === "below") &&
+    typeof a.enabled === "boolean" &&
+    typeof a.createdAt === "string" &&
+    (a.firedAt === null || typeof a.firedAt === "string")
+  )
+}
+
+/**
+ * Keep only the usable alerts from whatever was read back from storage.
+ *
+ * Browser storage can be edited, truncated or written by an older build, so
+ * nothing in it is trusted. A non-array yields no alerts. Each record must have
+ * every field of {@link PriceAlert} with the right type; a threshold must be a
+ * finite number above zero (a numeric string is rejected, not coerced). When
+ * two records share an id the first one wins. Valid records are returned as
+ * they were stored, so `enabled` and `firedAt` survive a reload.
+ */
+export function sanitizePersistedAlerts(raw: unknown): Array<PriceAlert> {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const valid: Array<PriceAlert> = []
+  for (const item of raw) {
+    if (!isValidAlert(item) || seen.has(item.id)) continue
+    seen.add(item.id)
+    valid.push(item)
+  }
+  return valid
+}
+
 // ─── Notification permission ──────────────────────────────────────────────────
 
 /**
@@ -178,6 +222,14 @@ export const usePriceAlertsStore = create<PriceAlertsState>()(
     }),
     {
       name: "so4-price-alerts-v1",
+      // Validate on every hydrate so a damaged entry can neither render in the
+      // list nor reach `fireNotification`; the valid records are kept.
+      merge: (persisted, current) => ({
+        ...current,
+        alerts: sanitizePersistedAlerts(
+          (persisted as { alerts?: unknown } | null | undefined)?.alerts,
+        ),
+      }),
     },
   ),
 )
