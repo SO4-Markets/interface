@@ -91,3 +91,36 @@ it("reorders watchlist markets with the keyboard and persists each network order
   await user.click(screen.getByRole("button", { name: "Watchlist" }))
   expect(optionNames()).toEqual(["ETH/USD", "BTC/USD"])
 })
+
+it("opens from the registered market search action and restores focus on Escape", async () => {
+  const user = userEvent.setup()
+  const select = vi.fn()
+  render(<MarketSelector onSelect={select} symbol="btc" />)
+  const { openMarketSearch } = await import("../../lib/market-search")
+  const { act } = await import("@testing-library/react")
+  await act(async () => {
+    openMarketSearch()
+  })
+  const input = await screen.findByRole("combobox")
+  await user.click(input)
+  await user.type(input, "eth")
+  await user.keyboard("{Escape}")
+  expect(select).not.toHaveBeenCalled()
+  expect(screen.getByRole("button", { name: /BTC\/USD/ })).toHaveFocus()
+})
+
+it("selects a typed market from the registered search action", async () => {
+  const user = userEvent.setup()
+  const select = vi.fn()
+  render(<MarketSelector onSelect={select} symbol="btc" />)
+  const { openMarketSearch } = await import("../../lib/market-search")
+  const { act } = await import("@testing-library/react")
+  await act(async () => {
+    openMarketSearch()
+  })
+  const input = await screen.findByRole("combobox")
+  await user.click(input)
+  await user.type(input, "eth")
+  await user.click(screen.getByRole("option", { name: /ETH/ }))
+  expect(select).toHaveBeenCalledWith("eth")
+})

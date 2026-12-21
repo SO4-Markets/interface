@@ -51,8 +51,8 @@ export function CommandPalette({
           icon: <Icon icon={Search01Icon} size="md" />,
           shortcut: ["⌘", "K"],
           onSelect: () => {
-            onFocusMarketSearch()
             setOpen(false)
+            window.setTimeout(() => onFocusMarketSearch(), 0)
           },
         },
         {

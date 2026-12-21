@@ -10,6 +10,8 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:cache-headers": "bun test scripts/nitro-cache-headers.test.ts"
   },
   "dependencies": {
@@ -48,6 +50,7 @@
     "@types/react": "^19.2.10",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "@vitest/coverage-v8": "^4.1.12",
     "@vitest/expect": "^4.1.12",
     "@vitest/ui": "^4.1.12",
     "axe-core": "^4.12.1",

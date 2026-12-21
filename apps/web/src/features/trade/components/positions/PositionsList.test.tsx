@@ -256,6 +256,34 @@ describe("PositionsList share PnL (issue 955)", () => {
     expect(dialog).toHaveTextContent("Long BTC/USD · +10.00%")
     expect(screen.getByRole("img", { name: /Long BTC\/USD at 10x, PnL \+10\.00%/ })).toBeInTheDocument()
   })
+
+  it("opens the selected mobile PnL card without firing row selection", async () => {
+    const { default: userEvent } = await import("@testing-library/user-event")
+    const user = userEvent.setup()
+    const onSelectPosition = vi.fn()
+    mockPositions = [
+      createMockPosition({ key: "btc", marketName: "BTC/USD", isLong: true }),
+      createMockPosition({
+        key: "eth",
+        marketName: "ETH/USD",
+        isLong: false,
+        pnlPercent: -4,
+        pnlAfterFees: -40,
+      }),
+    ]
+    render(<PositionsList onSelectPosition={onSelectPosition} />, { wrapper: createWrapper() })
+
+    await user.click(screen.getByRole("button", { name: "Share ETH/USD order" }))
+    const second = await screen.findByRole("dialog", { name: "Share PnL" })
+    expect(second).toHaveTextContent("Short ETH/USD")
+    await user.keyboard("{Escape}")
+    await screen.findByRole("button", { name: "Share BTC/USD order" })
+
+    await user.click(screen.getByRole("button", { name: "Share BTC/USD order" }))
+    const first = await screen.findByRole("dialog", { name: "Share PnL" })
+    expect(first).toHaveTextContent("Long BTC/USD")
+    expect(onSelectPosition).not.toHaveBeenCalled()
+  })
 })
 
 describe("PositionsList sorting (issue 966)", () => {
