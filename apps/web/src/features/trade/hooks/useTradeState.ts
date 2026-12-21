@@ -53,7 +53,7 @@ export type TradeState = {
   toAmount: string               // size input for Long/Short, receive amount for Swap
   // Leverage is clamped to the selected market's source risk parameters.
   leverage: number
-  // Trigger price (Limit / Stop-Loss orders)
+  // Trigger price (Limit / Stop-Loss)
   triggerPrice: string
   // Sidecar TP/SL orders attached to the parent order
   sidecarOrders: Array<SidecarOrder>
@@ -263,9 +263,8 @@ export function useTradeState() {
   // When index token changes, pick first available market and set default collaterals
   const setToTokenAddress = useCallback(
     (address: string) => {
-      const marketsList = getMarketsForIndexToken(address)
-      const market = marketsList[0]
-      const marketAddress = market.address
+      const market = getMarketsForIndexToken(address)[0]
+      if (!market) return
 
       const collaterals = { ...state.collaterals }
       collaterals[market.address] = {
@@ -273,9 +272,9 @@ export function useTradeState() {
         short: market.shortTokenAddress,
       }
 
-      update({ toTokenAddress: address, marketAddress, collaterals })
+      update({ toTokenAddress: market.indexTokenAddress, marketAddress: market.address, collaterals })
     },
-    [state.marketAddress, state.collaterals, getMarketsForIndexToken, update],
+    [state.collaterals, getMarketsForIndexToken, update],
   )
 
   // Set collateral for the active market + direction
