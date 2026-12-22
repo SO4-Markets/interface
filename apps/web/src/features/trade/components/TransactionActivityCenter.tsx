@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { Icon } from "@workspace/ui/components/icon"
 import { usePendingActivity } from "../hooks/usePendingActivity"
-import { getStellarExpertLink } from "../lib/transaction-explorer"
+import { explorerTxUrl } from "@/app/config/network"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
 import { externalLinkProps } from "@/shared/lib/external-link"
 
@@ -77,7 +77,7 @@ export function TransactionActivityCenter() {
                     </div>
                     {item.txHash && (
                       <a
-                        href={getStellarExpertLink(item.txHash, "public")}
+                        href={explorerTxUrl(item.txHash)}
                         {...externalLinkProps}
                         className="mt-2 inline-flex min-h-11 items-center text-xs text-text-link hover:underline"
                       >

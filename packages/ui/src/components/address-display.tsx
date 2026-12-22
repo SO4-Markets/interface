@@ -8,9 +8,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip"
+import {
+  explorerAccountUrl,
+  explorerContractUrl,
+  explorerTxUrl,
+} from "@workspace/ui/lib/explorer"
 import { cn } from "@workspace/ui/lib/utils"
-
-type ExplorerNetwork = "testnet" | "mainnet"
+import type { ExplorerNetwork } from "@workspace/ui/lib/explorer"
 
 type IdentifierType = "account" | "contract" | "transaction"
 
@@ -45,12 +49,6 @@ function isValidIdentifier(value: string, type: IdentifierType): boolean {
   }
 }
 
-function explorerBaseUrl(network: ExplorerNetwork): string {
-  return network === "mainnet"
-    ? "https://stellar.expert/explorer/public"
-    : "https://stellar.expert/explorer/testnet"
-}
-
 function explorerUrl(
   value: string,
   type: IdentifierType,
@@ -58,14 +56,13 @@ function explorerUrl(
 ): string | null {
   if (!isValidIdentifier(value, type)) return null
 
-  const base = explorerBaseUrl(network)
   switch (type) {
     case "account":
-      return `${base}/account/${value}`
+      return explorerAccountUrl(value, network)
     case "contract":
-      return `${base}/contract/${value}`
+      return explorerContractUrl(value, network)
     case "transaction":
-      return `${base}/tx/${value}`
+      return explorerTxUrl(value, network)
   }
 }
 
