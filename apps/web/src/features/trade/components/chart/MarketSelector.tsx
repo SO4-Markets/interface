@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react"
+import { registerMarketSearchOpener } from "../../lib/market-search"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { activeQueryNetwork } from "../../lib/query-keys"
 import { useTokenPrices } from "../../hooks/useTokenPrices"
@@ -16,6 +17,10 @@ import { formatUsd } from "@/shared/lib/format"
 type Props = {
   symbol: string | undefined
   onSelect: (indexTokenAddress: string) => void
+}
+
+export type MarketSelectorHandle = {
+  open: () => void
 }
 
 function MarketRow({
@@ -81,7 +86,7 @@ function MarketRow({
   )
 }
 
-export function MarketSelector({ symbol, onSelect }: Props) {
+export const MarketSelector = forwardRef<MarketSelectorHandle, Props>(function MarketSelector({ symbol, onSelect }, ref) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
@@ -218,6 +223,17 @@ export function MarketSelector({ symbol, onSelect }: Props) {
     if (next) setActiveIndex(Math.max(0, orderedMarkets.findIndex((market) => market.indexTokenAddress === symbol)))
     if (!next) setSearch("")
   }
+
+  const openPicker = () => {
+    handleOpenChange(true)
+    window.setTimeout(() => inputRef.current?.focus(), 0)
+  }
+
+  useImperativeHandle(ref, () => ({ open: openPicker }))
+
+  const openPickerRef = useRef(openPicker)
+  openPickerRef.current = openPicker
+  useEffect(() => registerMarketSearchOpener(() => openPickerRef.current()), [])
 
   const handleClear = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
@@ -367,4 +383,4 @@ export function MarketSelector({ symbol, onSelect }: Props) {
       )}
     </div>
   )
-}
+})

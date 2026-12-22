@@ -28,6 +28,7 @@ import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp"
 import { TradeWorkspaceTour } from "./TradeWorkspaceTour"
 import type {MobileTradeView} from "./MobileTradeNav"
 import type { SortState } from "@workspace/ui/components/data-table"
+import { openMarketSearch } from "../lib/market-search"
 import { saveReferralCode } from "@/lib/contracts"
 import { validateReferralCode } from "@/features/referrals/lib/referrals"
 import { useAppFocusRecovery } from "@/shared/hooks/useAppFocusRecovery"
@@ -155,7 +156,8 @@ export function TradePage() {
   // command palette / shortcuts-help triggers (⌘K, ?).
   useWorkspaceShortcuts({
     onFocusMarketSearch: () => {
-      // Focuses the market selector once a ref is exposed by the chart.
+      setMobileView("chart")
+      window.setTimeout(() => openMarketSearch(), 0)
     },
     onFocusChart: () => setMobileView("chart"),
     onFocusBook: () => setMobileView("book"),
@@ -319,7 +321,8 @@ export function TradePage() {
 
       <CommandPalette
         onFocusMarketSearch={() => {
-          // Market selector focus requires a ref exposed by the chart.
+          setMobileView("chart")
+          window.setTimeout(() => openMarketSearch(), 0)
         }}
         onFocusChart={() => setMobileView("chart")}
         onFocusBook={() => setMobileView("book")}
