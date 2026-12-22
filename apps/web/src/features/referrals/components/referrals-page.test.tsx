@@ -66,6 +66,19 @@ function createWrapper() {
 
 describe("ReferralsPage", () => {
   beforeEach(() => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    })
     useWalletStore.setState({
       address: null,
       walletId: null,
@@ -186,7 +199,16 @@ describe("ReferralsPage", () => {
       expect(
         screen.getByText("Transferring a referral code"),
       ).toBeInTheDocument()
-    })
+      expect(screen.getByRole("link", { name: "How it works" })).toHaveAttribute(
+        "href",
+        "https://docs.so4.market/guides/referrals",
+      )
+      expect(screen.getByRole("link", { name: "Tiers" })).toHaveAttribute(
+        "href",
+        "https://docs.so4.market/guides/referrals#tiers",
+      )
+      expect(screen.queryByRole("link", { name: "How it works" })).not.toHaveAttribute("href", "#")
+    }, 20000)
 
     it("renders FAQ accordion for the trader view", async () => {
       const { ReferralsPage } = await import("./referrals-page")

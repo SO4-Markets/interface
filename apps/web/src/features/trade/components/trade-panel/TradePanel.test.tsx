@@ -228,6 +228,25 @@ describe("TradePanel input validation (#226)", () => {
     expect(amountInput()).toHaveValue(String(WALLET_BALANCE / 4))
   })
 
+  it("applies 25%, a custom 33%, and Max from one preset group", async () => {
+    const user = userEvent.setup()
+    render(<TradePanelHarness />)
+    expect(screen.getAllByRole("group", { name: "Order size presets" })).toHaveLength(1)
+    expect(screen.getAllByRole("button", { name: "Max" })).toHaveLength(1)
+
+    await user.click(screen.getByRole("button", { name: "25%" }))
+    expect(amountInput()).toHaveValue("125")
+
+    fireEvent.change(amountInput(), { target: { value: "165" } })
+    expect(amountInput()).toHaveValue("165")
+
+    await user.click(screen.getByRole("button", { name: "Max" }))
+    expect(amountInput()).toHaveValue("500")
+
+    await user.click(screen.getByRole("button", { name: "Show" }))
+    expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument()
+  })
+
   it("disables submit while no amount is entered", () => {
     render(<TradePanelHarness />)
     expect(submitDisabled()).toBe(true)

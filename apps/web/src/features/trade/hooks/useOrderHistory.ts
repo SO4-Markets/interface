@@ -62,6 +62,7 @@ export type UseOrderHistoryResult = {
   isDisabled: boolean
   fetchNextPage: () => void
   refetch: () => Promise<unknown>
+  canRetry: boolean
 }
 
 const EMPTY_TOTALS: OrderHistoryTotals = {
@@ -159,6 +160,7 @@ export function useOrderHistory(
       isDisabled: true,
       fetchNextPage: () => {},
       refetch: async () => {},
+      canRetry: false,
     }
   }
 
@@ -175,6 +177,7 @@ export function useOrderHistory(
       void query.fetchNextPage()
     },
     refetch: () => query.refetch().then(() => undefined),
+    canRetry: enabled,
   }
 }
 

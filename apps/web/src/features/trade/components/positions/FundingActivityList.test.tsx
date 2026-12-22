@@ -34,6 +34,8 @@ const mockFeeClaimsData = {
   error: null,
   isDisabled: false,
   fetchNextPage: vi.fn(),
+  refetch: vi.fn(),
+  canRetry: true,
   pageCount: 1,
 }
 
@@ -185,5 +187,14 @@ describe("FundingActivityList (OB-088)", () => {
     render(React.createElement(FundingActivityList, {}), { wrapper: buildWrapper() })
     expect(screen.getByText(/indexer is disabled/i)).toBeInTheDocument()
     mockFeeClaimsData.isDisabled = false
+  })
+
+  it("retries a failed fee history page when retry is enabled", async () => {
+    mockFeeClaimsData.error = new Error("offline")
+    mockFeeClaimsData.canRetry = true
+    render(React.createElement(FundingActivityList, {}), { wrapper: buildWrapper() })
+    screen.getAllByRole("button", { name: /try again/i })[0].click()
+    expect(mockFeeClaimsData.refetch).toHaveBeenCalled()
+    mockFeeClaimsData.error = null
   })
 })

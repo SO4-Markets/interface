@@ -308,7 +308,7 @@ export function FundingActivityList({ feeType = null }: Props) {
           ariaLabel="Fee activity"
           isLoading={feeHistory.isLoading}
           error={feeHistory.error ? "Unable to load fee activity." : undefined}
-          onRetry={feeHistory.error ? () => feeHistory.refetch() : undefined}
+          onRetry={feeHistory.error && feeHistory.canRetry ? () => feeHistory.refetch() : undefined}
           emptyMessage={
             feeHistory.error
               ? "Unable to load fee activity. Try again shortly."
@@ -343,7 +343,7 @@ export function FundingActivityList({ feeType = null }: Props) {
                 : undefined
             }
             actions={
-              feeHistory.error
+              feeHistory.error && feeHistory.canRetry
                 ? {
                     primary: (
                       <Button

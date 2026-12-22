@@ -155,7 +155,7 @@ export function TradeHistoryList() {
           animateRows
           isLoading={history.isLoading}
           error={history.error ? "Trade history unavailable" : undefined}
-          onRetry={history.error ? () => history.refetch() : undefined}
+          onRetry={history.error && history.canRetry ? () => history.refetch() : undefined}
           emptyMessage={
             history.error
               ? "Trade history unavailable"
@@ -185,7 +185,7 @@ export function TradeHistoryList() {
                 : "Fills will appear here once executed."
             }
             actions={
-              history.error
+              history.error && history.canRetry
                 ? {
                     primary: (
                       <Button

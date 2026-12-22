@@ -5,6 +5,7 @@ import { AFFILIATE_FAQS, TRADER_FAQS } from "../data/faqs"
 import { CodeDisplay } from "./shared/code-display"
 import { FaqAccordion } from "./shared/faq-accordion"
 import { externalLinkProps } from "@/shared/lib/external-link"
+import { DOCS_URL } from "@/shared/lib/site-identity"
 
 type ExternalLinkProps = { href: string; children: React.ReactNode }
 
@@ -120,11 +121,10 @@ export function ReferralsSidebar({
       <Card>
         <CardContent className="px-4 py-2">
           <div className="divide-y divide-border/50">
-            {/* TODO: Replace # with actual docs URLs when documentation is published */}
-            <ExternalLink href="#">How it works</ExternalLink>
-            <ExternalLink href="#">Claiming rewards</ExternalLink>
-            <ExternalLink href="#">Tiers</ExternalLink>
-            <ExternalLink href="#">Transferring a referral code</ExternalLink>
+            <ExternalLink href={`${DOCS_URL}/guides/referrals`}>How it works</ExternalLink>
+            <ExternalLink href={`${DOCS_URL}/guides/referrals#creating-a-code-as-an-affiliate`}>Claiming rewards</ExternalLink>
+            <ExternalLink href={`${DOCS_URL}/guides/referrals#tiers`}>Tiers</ExternalLink>
+            <ExternalLink href={`${DOCS_URL}/guides/referrals#using-a-code-as-a-trader`}>Transferring a referral code</ExternalLink>
           </div>
         </CardContent>
       </Card>

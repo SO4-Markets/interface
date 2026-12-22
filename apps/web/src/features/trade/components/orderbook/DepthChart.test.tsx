@@ -343,4 +343,25 @@ describe("DepthChart", () => {
     expect(disconnectSpy.mock.calls.length).toBeGreaterThanOrEqual(1)
     disconnectSpy.mockRestore()
   })
+
+  it("keeps the table visible and the toggle unfocusable in forced colors", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("forced-colors") || query.includes("prefers-contrast"),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }))
+
+    const { container } = render(<DepthChart {...defaultProps} />)
+    const toggle = container.querySelector('button[aria-controls="depth-data-table"]')
+    expect(toggle).toHaveAttribute("hidden")
+    expect(container.querySelector("#depth-data-table")).not.toHaveClass("hidden")
+    expect(screen.getByText("Type")).toBeInTheDocument()
+
+    vi.unstubAllGlobals()
+  })
 })

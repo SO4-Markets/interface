@@ -29,6 +29,7 @@ export type UseAccountFeeClaimsResult = {
   isDisabled: boolean
   fetchNextPage: () => void
   refetch: () => Promise<unknown>
+  canRetry: boolean
 }
 
 export function useAccountFeeClaims(
@@ -77,6 +78,7 @@ export function useAccountFeeClaims(
       isDisabled: true,
       fetchNextPage: () => {},
       refetch: async () => {},
+      canRetry: false,
     }
   }
 
@@ -97,6 +99,7 @@ export function useAccountFeeClaims(
       void query.fetchNextPage()
     },
     refetch: () => query.refetch().then(() => undefined),
+    canRetry: enabled,
   }
 }
 
