@@ -3,9 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useWalletStore } from "../store/wallet-store"
 import { ConnectButton } from "./ConnectButton"
-import { useKeyboardShortcut } from "@/shared/hooks/useKeyboardShortcut"
+import { useKeyboardShortcut } from "@/lib/use-keyboard-shortcut"
 
-vi.mock("@/shared/hooks/useKeyboardShortcut", () => ({
+vi.mock("@/lib/use-keyboard-shortcut", () => ({
   useKeyboardShortcut: vi.fn(),
 }))
 

@@ -6,22 +6,9 @@ SO4 is a unified-liquidity perpetuals DEX built on Stellar/Soroban. Deep order b
 
 ---
 
-## Screenshots
-
-| Landing | Trade |
-|---|---|
-| ![Landing page](./screenshots/landing.png) | ![Trade page](./screenshots/trade.png) |
-
-| Earn | Referrals |
-|---|---|
-| ![Earn page](./screenshots/earn.png) | ![Referrals page](./screenshots/referrals.png) |
-
----
-
 ## Table of Contents
 
 - [Overview](#overview)
-- [Screenshots](#screenshots)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)

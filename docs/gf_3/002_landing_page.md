@@ -73,7 +73,6 @@ sm:py-16`, inner width 1200px.
   pinned to the bottom.
 
 📷 **Reference:** the header (desktop, closed) is visible at the top of
-[`screenshots/hero-desktop.png`](./screenshots/hero-desktop.png). Still needed:
 `header-mobile-closed.png`, `header-mobile-open.png`.
 
 ## 2. HeroSection
@@ -132,9 +131,7 @@ rounded icon chip used at the top of cards.
 
 📷 **Reference:**
 
-![GMX hero — desktop](./screenshots/hero-desktop.png)
 
-![GMX hero feature grid — desktop](./screenshots/hero-features-desktop.png)
 
 Still needed: `hero-mobile.png`, `hero-features-mobile.png`, and a short
 `hero-title-rotation.mp4` recording of the word rotation.
@@ -159,7 +156,6 @@ Pure white (`bg-white text-slate-900`), `py-80 sm:py-[120px]`, two-column
 
 📷 **Reference:**
 
-![GMX launch section — desktop](./screenshots/launch-desktop.png)
 
 Still needed: `launch-mobile.png`.
 
@@ -187,7 +183,6 @@ Still needed: `launch-mobile.png`.
 
 📷 **Reference:**
 
-![GMX liquidity section with pool cards — desktop](./screenshots/liquidity-desktop.png)
 
 Still needed: `liquidity-mobile.png`, `pool-card-hover.png`.
 
@@ -205,7 +200,6 @@ Continuation of the light band, separated by `border-t-1/2 border-[#D8DBE9]`,
   **SO4:** Stellar, Soroban, oracle + infrastructure partners.
 
 📷 **Reference:** partially visible at the bottom of
-[`screenshots/liquidity-desktop.png`](./screenshots/liquidity-desktop.png)
 (heading + the four logo cards). Still needed: a full `sponsors-desktop.png`
 capture and `sponsors-mobile.png`.
 
@@ -242,7 +236,6 @@ developers/API (contracts + indexer docs).
 
 📷 **Reference:**
 
-![GMX program cards — desktop](./screenshots/programs-desktop.png)
 
 Still needed: `programs-mobile.png`.
 
@@ -269,7 +262,6 @@ uses a bulleted list, second a numbered list):
 
 📷 **Reference:**
 
-![GMX FAQ, closed state — desktop](./screenshots/faq-desktop-closed.png)
 
 Still needed: `faq-desktop-open.png`, `faq-mobile.png`.
 
@@ -297,7 +289,6 @@ blue dot ring. GMX's items:
 
 📷 **Reference:**
 
-![GMX roadmap timeline — desktop](./screenshots/roadmap-desktop.png)
 
 (The tweet marquee is also visible at the bottom of this capture.) Still needed:
 `roadmap-mobile.png`.
@@ -332,10 +323,8 @@ Media kit · Terms and conditions · "Charts by TradingView" (with icon, centere
 
 📷 **Reference:**
 
-![GMX community block, newsletter and footer row — desktop](./screenshots/community-footer-desktop.png)
 
 (The marquee is captured at the bottom of
-[`screenshots/roadmap-desktop.png`](./screenshots/roadmap-desktop.png) and the top
 of the community capture.) Still needed: `footer-mobile.png`,
 `community-mobile.png`.
 
@@ -361,7 +350,6 @@ equivalents — this is explicitly part of GF3-003:
 
 ## Screenshot capture checklist (for maintainers)
 
-Reference captures from <https://gmx.io> live under `docs/gf_3/screenshots/`.
 The desktop set (1912×896) is captured and embedded above; the mobile set
 (**390px** width) is still needed — use the exact filenames below:
 

@@ -53,7 +53,8 @@ type DecodedValue =
   | DecodedValue[]
   | undefined;
 
-type DecodedTuple = {
+export type DecodedTuple = {
+  kind: "scalar" | "tuple" | "named";
   list: DecodedValue[];
   named: Record<string, DecodedValue>;
 };
@@ -328,14 +329,14 @@ export function decodeInteger(scVal: xdr.ScVal | undefined): string | undefined 
 }
 
 export function decodeTuple(scVal: xdr.ScVal | undefined): DecodedTuple {
-  const empty = { list: [], named: {} };
+  const empty = { kind: "scalar" as const, list: [], named: {} };
   if (!scVal) {
     return empty;
   }
 
   if (scVal.switch().name === "scvVec") {
     const list = (scVal.vec() ?? []).map((value) => decodeScVal(value));
-    return { list, named: {} };
+    return { kind: "tuple", list, named: {} };
   }
 
   if (scVal.switch().name === "scvMap") {
@@ -346,10 +347,10 @@ export function decodeTuple(scVal: xdr.ScVal | undefined): DecodedTuple {
         named[key] = decodeScVal(entry.val());
       }
     }
-    return { list: [], named };
+    return { kind: "named", list: [], named };
   }
 
-  return { list: [decodeScVal(scVal)], named: {} };
+  return { kind: "scalar", list: [decodeScVal(scVal)], named: {} };
 }
 
 function decodeScVal(scVal: xdr.ScVal): DecodedValue {
@@ -746,13 +747,49 @@ async function handleReferral(event: DecodedEvent): Promise<void> {
   await transfer.save();
 }
 
+function tokenEventAmount(event: DecodedEvent): string | undefined {
+  if (event.values.kind === "named") {
+    return fieldString(event, ["amount", "value"]);
+  }
+  if (event.values.kind === "scalar") {
+    return fieldString(event, ["amount", "value"], 0);
+  }
+  if (event.values.kind === "tuple") {
+    const index = event.eventName === "transfer" ? 2 : event.values.list.length - 1;
+    return fieldString(event, ["amount", "value"], index);
+  }
+  return undefined;
+}
+
+function tokenTransferPosition(event: DecodedEvent, position: 0 | 1): number | undefined {
+  if (event.values.kind !== "tuple") {
+    return undefined;
+  }
+  if (event.eventName === "transfer") {
+    return position;
+  }
+  if (event.values.list.length >= 3) {
+    return position === 0 ? 1 : 1;
+  }
+  return position === 0 ? 0 : undefined;
+}
+
 async function handleTokenEvent(event: DecodedEvent): Promise<void> {
   const contractAddress = event.contractAddress;
   const token = await ensureToken(contractAddress, event, tokenTypeForAddress(contractAddress));
-  const amount = fieldString(event, ["amount"], 2) ?? fieldString(event, ["value"], 2) ?? "0";
-  const from = fieldString(event, ["from"], 0) ?? decodeAddress(event.topic[1]) ?? zeroForMint(event.eventName);
-  const to = fieldString(event, ["to"], 1) ?? decodeAddress(event.topic[2]);
-  const account = fieldString(event, ["account"], 0) ?? from ?? to;
+  const amount = tokenEventAmount(event);
+  if (amount === undefined) {
+    throw new Error(`Missing amount in ${event.eventName} token event ${event.id}`);
+  }
+
+  const topicAdmin = decodeAddress(event.topic[1]);
+  const topicActor = decodeAddress(event.topic[2]);
+  const from = fieldString(event, ["from"], tokenTransferPosition(event, 0))
+    ?? (event.eventName === "mint" ? zeroForMint(event.eventName) : event.eventName === "burn" ? topicActor : topicAdmin);
+  const to = fieldString(event, ["to"], tokenTransferPosition(event, 1))
+    ?? (event.eventName === "mint" ? topicActor : event.eventName === "burn" ? undefined : topicActor);
+  const account = fieldString(event, ["account"], tokenTransferPosition(event, 0))
+    ?? (event.eventName === "mint" ? to : event.eventName === "burn" ? from : from ?? to);
   const id = deterministicId("token-event", event.id);
 
   const transfer = await upsert(MarketTokenTransfer, id, {
