@@ -12,7 +12,7 @@ export function ProgramCards() {
   return (
     <section className="relative w-full overflow-hidden bg-gmx-slate-900 pt-15 text-white sm:pt-30">
       {/* GMX's home_program_glow.png isn't public — recreated as a CSS
-          radial gradient matching docs/gf_3/screenshots/programs-desktop.png
+          radial gradient matching the live GMX design
           (a soft glow centered behind the headline, fading before the
           cards). */}
       <div

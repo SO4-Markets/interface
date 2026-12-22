@@ -39,7 +39,7 @@ export function HeroSection() {
     <section className="relative overflow-hidden bg-gmx-slate-900">
       {/* GMX's hero has an animated chain-constellation canvas behind an
           off-center glow (upper-right of the headline, per
-          docs/gf_3/screenshots/hero-desktop.png) — the canvas animation
+          the live GMX design) — the canvas animation
           itself isn't recreated (no asset/JS budget for it here), but the
           glow's position now matches the reference instead of the centered
           placeholder GF3-002 shipped. */}

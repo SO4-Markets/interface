@@ -150,7 +150,6 @@ GF3-002 delivers the skeleton; this issue makes it *ours* and makes it *exact*. 
 landing gets its quality from details: the word-rotation cadence, hairline borders,
 the pool-card hover parallax, light-band rhythm, and real numbers. The spec
 (`002_landing_page.md`) embeds reference screenshots captured from <https://gmx.io>
-under `docs/gf_3/screenshots/` — this issue is done when SO4's landing matches them
 section by section, with SO4 content. It also replaces every placeholder with final
 copy and recreated assets (GMX's images are not public — equivalents must be produced,
 see the "Assets to recreate" table in the spec).
@@ -167,7 +166,6 @@ see the "Assets to recreate" table in the spec).
 - Wire real content: live stats formatting (`shortFormat`/`cleanFormatUsd`
   equivalents per the spec), pool cards from the pools API, social links and counts,
   curated testimonial cards for the marquee.
-- Parity pass against `docs/gf_3/screenshots/`: section spacing (1200px column,
   `py-80 sm:py-[120px]`), hairline separators, type scale/tracking, button hover/active
   gradient overlays, 180ms transitions, marquee pause-on-hover.
 - Accessibility and performance finish: semantic landmarks/heading order, alt text,

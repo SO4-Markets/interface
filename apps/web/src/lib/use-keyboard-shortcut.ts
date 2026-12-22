@@ -1,15 +1,13 @@
 import { useEffect } from "react"
 
 export type KeyboardShortcutConfig = {
-  /** Keyboard combo: "Ctrl+K", "Cmd+/", "Alt+M", etc. */
-  combo: string
-  /** Human-readable description */
-  description: string
-  /** Callback when shortcut is pressed */
-  onTrigger: () => void
-  /** Whether to trigger inside contentEditable elements (default: false) */
+  combo?: string
+  key?: string
+  description?: string
+  onTrigger?: () => void
+  onKeyPress?: () => void
+  enabled?: boolean
   allowInEditableMode?: boolean
-  /** Whether to prevent default browser behavior (default: true) */
   preventDefault?: boolean
 }
 
@@ -63,13 +61,18 @@ function matchesCombo(event: KeyboardEvent, combo: string): boolean {
 export function useKeyboardShortcut(config: KeyboardShortcutConfig) {
   const {
     combo,
+    key,
     onTrigger,
+    onKeyPress,
+    enabled = true,
     allowInEditableMode = false,
     preventDefault = true,
   } = config
+  const shortcut = combo ?? key
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (!enabled || !shortcut) return
       // Skip if inside an editable element (unless explicitly allowed)
       if (!allowInEditableMode) {
         const target = event.target as HTMLElement
@@ -82,28 +85,33 @@ export function useKeyboardShortcut(config: KeyboardShortcutConfig) {
         }
       }
 
-      if (matchesCombo(event, combo)) {
+      if (matchesCombo(event, shortcut)) {
         if (preventDefault) event.preventDefault()
-        onTrigger()
+        ;(onTrigger ?? onKeyPress)?.()
       }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [combo, onTrigger, allowInEditableMode, preventDefault])
+  }, [shortcut, onTrigger, onKeyPress, enabled, allowInEditableMode, preventDefault])
 }
 
 /**
  * Global registry of all keyboard shortcuts for discoverability.
  * Apps can use this to build help menus or onboarding.
  */
-const shortcutRegistry = new Map<string, Omit<KeyboardShortcutConfig, "onTrigger">>()
+type RegisteredShortcut = {
+  combo: string
+  description: string
+}
+
+const shortcutRegistry = new Map<string, RegisteredShortcut>()
 
 export function registerShortcut(
   combo: string,
-  config: Omit<KeyboardShortcutConfig, "onTrigger" | "combo">
+  config: { description: string }
 ) {
-  shortcutRegistry.set(combo, { combo, ...config })
+  shortcutRegistry.set(combo, { combo, description: config.description })
 }
 
 export function getRegisteredShortcuts() {

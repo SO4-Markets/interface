@@ -740,6 +740,65 @@ describe("SO4 event dispatch", () => {
     expect(burnTransfer.amount).toBe("250");
   });
 
+  test("replays scalar transfer, mint and burn payloads with exact amounts and actors", async () => {
+    const scalarEvent = (eventName: string, amount: string | undefined, topicActor: string) => ({
+      id: `scalar-${eventName}-${amount ?? "missing"}`,
+      contractAddress: marketToken,
+      eventName,
+      ledger: 100,
+      timestamp: new Date("2026-06-24T12:00:00Z"),
+      transactionHash: `tx-${eventName}-${amount ?? "missing"}`,
+      topic: [
+        xdr.ScVal.scvSymbol(eventName),
+        Address.fromString(eventName === "burn" ? account : eventName === "mint" ? account : account).toScVal(),
+        Address.fromString(topicActor).toScVal(),
+      ],
+      values: {
+        kind: "scalar" as const,
+        list: amount === undefined ? [] : [amount],
+        named: {},
+      },
+    });
+
+    await dispatchEvent(scalarEvent("transfer", "340282366920938463463374607431768211455", receiver));
+    await dispatchEvent(scalarEvent("mint", "0", receiver));
+    await dispatchEvent(scalarEvent("burn", "250", account));
+
+    const transfers = records("MarketTokenTransfer");
+    const transfer = transfers.find((record) => record.transferType === "transfer");
+    const mint = transfers.find((record) => record.transferType === "mint");
+    const burn = transfers.find((record) => record.transferType === "burn");
+
+    expect(transfer?.amount).toBe("340282366920938463463374607431768211455");
+    expect(transfer?.from).toBe(account);
+    expect(transfer?.to).toBe(receiver);
+    expect(mint?.amount).toBe("0");
+    expect(mint?.from).toBe("00000000000000000000000000000000000000000000000000000000");
+    expect(mint?.to).toBe(receiver);
+    expect(burn?.amount).toBe("250");
+    expect(burn?.from).toBe(account);
+    expect(burn?.to).toBeUndefined();
+  });
+
+  test("rejects token events with an absent scalar amount", async () => {
+    const missing = {
+      id: "scalar-transfer-missing",
+      contractAddress: marketToken,
+      eventName: "transfer",
+      ledger: 100,
+      timestamp: new Date("2026-06-24T12:00:00Z"),
+      transactionHash: "tx-scalar-transfer-missing",
+      topic: [
+        xdr.ScVal.scvSymbol("transfer"),
+        Address.fromString(account).toScVal(),
+        Address.fromString(receiver).toScVal(),
+      ],
+      values: { kind: "scalar" as const, list: [], named: {} },
+    };
+
+    await expect(dispatchEvent(missing)).rejects.toThrow("Missing amount in transfer token event");
+  });
+
   test("indexes token approve event", async () => {
     await dispatchEvent(
       so4Event("approve", {
@@ -1060,6 +1119,7 @@ function so4Event(
     transactionHash: `tx-${eventName}`,
     topic: [],
     values: {
+      kind: "named",
       list: Object.values(named),
       named,
     },
@@ -1081,6 +1141,7 @@ function reorgEvent(fixtureEvent: ReorgFixtureEvent): DecodedEvent {
     timestamp: new Date("2026-06-24T12:01:00Z"),
     transactionHash: fixtureEvent.transactionHash,
     values: {
+      kind: "named",
       list: Object.values(named),
       named,
     },
