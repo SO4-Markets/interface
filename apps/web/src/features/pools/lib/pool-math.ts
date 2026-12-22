@@ -66,3 +66,75 @@ export function getEstimatedApy(poolValue: PoolValueInfo | null | undefined): nu
 
   return Math.min(18, Math.max(2, 12 / Math.log10(tvlUsd + 10)))
 }
+
+export type GmPoolTvlInput = {
+  id: string
+  tvlUsd: number | null
+  isLoading?: boolean
+}
+
+export type GmPoolTvlSummary = {
+  totalUsd: number | null
+  availableCount: number
+  configuredCount: number
+  failedCount: number
+  status: "empty" | "loading" | "unavailable" | "partial" | "complete"
+}
+
+/**
+ * Aggregates live GM pool TVL across unique configured market IDs without
+ * treating failed/missing reads as zero (issue #1188).
+ */
+export function summarizeGmPoolTvl(rows: Array<GmPoolTvlInput>): GmPoolTvlSummary {
+  const unique = new Map<string, GmPoolTvlInput>()
+  for (const row of rows) {
+    if (!unique.has(row.id)) {
+      unique.set(row.id, row)
+    }
+  }
+
+  const configuredCount = unique.size
+  if (configuredCount === 0) {
+    return {
+      totalUsd: 0,
+      availableCount: 0,
+      configuredCount: 0,
+      failedCount: 0,
+      status: "empty",
+    }
+  }
+
+  let totalUsd = 0
+  let availableCount = 0
+  let loadingCount = 0
+  let failedCount = 0
+
+  for (const row of unique.values()) {
+    if (row.tvlUsd !== null && Number.isFinite(row.tvlUsd)) {
+      totalUsd += row.tvlUsd
+      availableCount += 1
+    } else if (row.isLoading) {
+      loadingCount += 1
+    } else {
+      failedCount += 1
+    }
+  }
+
+  if (availableCount === 0) {
+    return {
+      totalUsd: null,
+      availableCount: 0,
+      configuredCount,
+      failedCount,
+      status: loadingCount > 0 ? "loading" : "unavailable",
+    }
+  }
+
+  return {
+    totalUsd,
+    availableCount,
+    configuredCount,
+    failedCount,
+    status: availableCount < configuredCount ? "partial" : "complete",
+  }
+}
