@@ -49,12 +49,31 @@ type Props = {
   title: string
   tooltip: string
   value: number
+  /** Window the chart axis spans. Defaults to the period the value covers. */
   period: TimePeriod
+  /**
+   * Window the rendered amount actually covers, e.g. "24h" or "Lifetime".
+   * A lifetime amount shown under a 24h filter must stay labelled lifetime.
+   */
+  caption?: string
+  /**
+   * Axis window when it differs from the amount's window — a lifetime value
+   * keeps the lifetime axis even while the 24h filter is selected.
+   */
+  axis?: TimePeriod
   accent?: Accent
 }
 
-export function StatChartCard({ title, tooltip, value, period, accent = "blue" }: Props) {
-  const labels = xAxisLabels(period)
+export function StatChartCard({
+  title,
+  tooltip,
+  value,
+  period,
+  caption,
+  axis,
+  accent = "blue",
+}: Props) {
+  const labels = xAxisLabels(axis ?? period)
   const accentStrokeClass = accent === "green" ? "stroke-green-400" : "stroke-blue-400"
 
   return (
@@ -62,6 +81,11 @@ export function StatChartCard({ title, tooltip, value, period, accent = "blue" }
       <div className="px-5 pt-4 pb-2">
         <div className="flex items-center gap-1.5">
           <span className="text-11 font-medium text-muted-foreground">{title}</span>
+          {caption && (
+            <span className="rounded-full bg-muted/40 px-1.5 py-0.5 text-10 text-muted-foreground">
+              {caption}
+            </span>
+          )}
           <span title={tooltip} className="cursor-help text-muted-foreground/50 hover:text-muted-foreground">
             <InfoIcon />
           </span>

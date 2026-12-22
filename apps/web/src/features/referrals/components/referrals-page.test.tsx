@@ -31,7 +31,12 @@ vi.mock("../lib/referrals", () => ({
 vi.mock("../hooks/use-referrals-data", () => ({
   useTraderStats: () => ({ data: undefined, isLoading: false, refetch: vi.fn() }),
   useAffiliateStats: () => ({ data: undefined }),
-  useAffiliateReferrals: () => ({ data: [], isLoading: false }),
+  useAffiliateReferrals: () => ({
+    data: [],
+    isLoading: false,
+    isDisabled: false,
+    error: null,
+  }),
   useDistributions: () => ({ data: [], isLoading: false }),
 }))
 

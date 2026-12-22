@@ -24,7 +24,7 @@ import { TimePeriodFilter } from "../shared/time-period-filter"
 import { StatChartCard } from "../shared/stat-chart-card"
 import { TierProgress } from "../shared/tier-progress"
 import type { TimePeriod } from "../../hooks/use-referrals-data"
-import { formatAddress, formatUsd } from "@/shared/lib/format"
+import { formatAddress, formatDateTime, formatUsd } from "@/shared/lib/format"
 import { queryKeys } from "@/shared/lib/query-keys"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
 
@@ -125,7 +125,7 @@ function CreateCodeForm({ onSuccess }: { onSuccess: () => void }) {
             <thead>
               <tr className="border-b border-border bg-muted/25 text-left">
                 <th className="px-4 py-2.5 font-medium text-muted-foreground">Tier</th>
-                <th className="px-4 py-2.5 font-medium text-muted-foreground">Volume (30d)</th>
+                <th className="px-4 py-2.5 font-medium text-muted-foreground">Volume (all-time)</th>
                 <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">Commission</th>
                 <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">Trader discount</th>
               </tr>
@@ -160,7 +160,8 @@ function CreateCodeForm({ onSuccess }: { onSuccess: () => void }) {
 // ── Dashboard (when code exists) ────────────────────────────────────────────
 
 function ReferralsTable() {
-  const { data: referrals = [], isLoading } = useAffiliateReferrals()
+  const { data: referrals, isLoading, isDisabled, error } = useAffiliateReferrals()
+  const rows = referrals ?? []
 
   return (
     <div className="overflow-hidden rounded-xl border border-border">
@@ -169,7 +170,17 @@ function ReferralsTable() {
       </div>
       {isLoading ? (
         <LoadingState rows={2} label="Loading referrals" />
-      ) : referrals.length === 0 ? (
+      ) : isDisabled ? (
+        <EmptyState
+          title="Referral tracking unavailable"
+          description="Referral indexing is disabled for this deployment, so referred traders cannot be listed. Contract metrics above are unaffected."
+        />
+      ) : error ? (
+        <EmptyState
+          title="Couldn't load referrals"
+          description={error.message || "The referral indexer request failed. Try again shortly."}
+        />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="No referrals yet"
           description="Share your code to start earning commissions"
@@ -185,20 +196,34 @@ function ReferralsTable() {
             </TableHeadRow>
           </TableHeader>
           <TableBody>
-            {referrals.map((r) => (
+            {rows.map((r) => (
               <TableRow key={r.account}>
                 <TableCell className="py-3">
-                  <NumericText>{formatAddress(r.account)}</NumericText>
-                </TableCell>
-                <TableCell align="right" className="py-3">
-                  <NumericText>{formatUsd(r.volumeUsd, { compact: true })}</NumericText>
-                </TableCell>
-                <TableCell align="right" className="py-3">
-                  <NumericText role="accent">
-                    {formatUsd(r.commissionUsd, { compact: true })}
+                  <NumericText>
+                    <span title={r.account}>{formatAddress(r.account)}</span>
                   </NumericText>
                 </TableCell>
-                <TableCell className="py-3 text-muted-foreground">{r.registeredAt}</TableCell>
+                <TableCell align="right" className="py-3">
+                  {r.volumeUsd === null ? (
+                    <span className="text-11 text-muted-foreground">Not indexed</span>
+                  ) : (
+                    <NumericText>{formatUsd(r.volumeUsd, { compact: true })}</NumericText>
+                  )}
+                </TableCell>
+                <TableCell align="right" className="py-3">
+                  {r.commissionUsd === null ? (
+                    <span className="text-11 text-muted-foreground">Not indexed</span>
+                  ) : (
+                    <NumericText role="accent">
+                      {formatUsd(r.commissionUsd, { compact: true })}
+                    </NumericText>
+                  )}
+                </TableCell>
+                <TableCell className="py-3 text-muted-foreground">
+                  {r.registeredAt
+                    ? formatDateTime(r.registeredAt, { timeZone: "UTC", timeZoneName: "short" })
+                    : "—"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -213,23 +238,28 @@ export function AffiliatesTab() {
   const [period, setPeriod] = useState<TimePeriod>("total")
   const { data: code, isLoading: codeLoading } = useReferralCode()
   const { data: tier } = useReferralTier()
-  const { data: stats, isLoading: statsLoading } = useReferralStats(code ?? null, period)
+  const { data: stats, isLoading: statsLoading } = useReferralStats(code ?? null)
   const hasCode = Boolean(code)
   const isLoading = codeLoading || statsLoading
 
   function handleCodeCreated() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.referrals.code(null) })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.referrals.stats(code ?? null, period) })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.referrals.statsAll() })
   }
 
   if (!hasCode && !codeLoading) {
     return <CreateCodeForm onSuccess={handleCodeCreated} />
   }
 
+  // Tier progress is driven by the all-time qualifying volume — never by the
+  // chart filter — and keeps the contract-confirmed tier while stats load.
+  const qualifyingVolumeUsd = stats ? stats.totalVolumeUsd : null
+  const confirmedTier = tier ?? stats?.tier ?? 1
+
   return (
     <div className="space-y-5">
       {/* Tier progress */}
-      <TierProgress tier={tier ?? 1} volumeUsd={stats?.totalVolumeUsd ?? 0} />
+      <TierProgress tier={confirmedTier} volumeUsd={qualifyingVolumeUsd} />
 
       {/* Overview */}
       <div className="space-y-4">
@@ -247,21 +277,25 @@ export function AffiliatesTab() {
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="flex flex-col justify-center gap-1 rounded-xl border border-border bg-card px-5 py-4">
-              <span className="text-11 text-muted-foreground">Total referrals</span>
+              <span className="text-11 text-muted-foreground">
+                Total referrals <span className="text-muted-foreground/70">(all-time)</span>
+              </span>
               <span className="text-22 font-semibold tabular-nums">{stats?.totalTraders ?? 0}</span>
             </div>
             <StatChartCard
               title="Referred volume"
-              tooltip="Total trading volume generated by your referrals"
-              value={stats?.totalVolumeUsd ?? 0}
+              tooltip="Trading volume generated by your referrals for the selected window"
+              value={period === "24h" ? stats?.volume24hUsd ?? 0 : stats?.totalVolumeUsd ?? 0}
               period={period}
+              caption={period === "24h" ? "24h" : "Lifetime"}
               accent="blue"
             />
             <StatChartCard
               title="Commissions"
               tooltip="Total fees earned from your referrals' trades"
               value={stats?.totalRebatesUsd ?? 0}
-              period={period}
+              period="total"
+              caption="Lifetime"
               accent="green"
             />
           </div>

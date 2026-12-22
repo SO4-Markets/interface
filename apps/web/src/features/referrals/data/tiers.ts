@@ -1,7 +1,12 @@
 export type Tier = {
   level: 1 | 2 | 3
   label: string
-  /** Monthly referred volume threshold in USD to reach this tier */
+  /**
+   * All-time referred volume threshold in USD to reach this tier. Tier
+   * qualification is measured on the referral storage contract's all-time
+   * aggregate (`total_volume_usd`) — the only verified qualifying figure —
+   * which is independent of any chart window the referrals page displays.
+   */
   minVolumeUsd: number
   traderDiscountPct: number
   affiliateCommissionPct: number
@@ -54,6 +59,11 @@ export function getTierByLevel(level: 1 | 2 | 3): Tier {
   return TIERS[level - 1]
 }
 
+/**
+ * Tier whose all-time volume threshold is satisfied by `volumeUsd`. Used only
+ * for copy fallbacks; the referrals UI trusts the contract-confirmed tier and
+ * passes the all-time referred volume to `TierProgress` directly.
+ */
 export function getTierFromVolume(volumeUsd: number): Tier {
   return [...TIERS].reverse().find((t) => volumeUsd >= t.minVolumeUsd) ?? TIERS[0]
 }

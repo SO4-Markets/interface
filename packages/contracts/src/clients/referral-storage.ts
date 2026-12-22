@@ -65,8 +65,14 @@ export class ReferralStorageClient implements ReferralStorageBinding {
     return info.tier
   }
 
-  getStatsForCode(code: string, period: string): Promise<ReferralCodeStats> {
-    return this.getReferralCodeStats(code, period)
+  /**
+   * Aggregate stats for a referral code. The contract exposes exactly two
+   * verified windows — the trailing 24h (`volume24hUsd`) and all-time totals —
+   * so there is no period argument to accept: callers must not relabel one
+   * window as another (issue 1198).
+   */
+  getStatsForCode(code: string): Promise<ReferralCodeStats> {
+    return this.getReferralCodeStats(code)
   }
 
   getTraderRebates(account: string): Promise<TraderRebateInfo> {
@@ -134,7 +140,7 @@ export class ReferralStorageClient implements ReferralStorageBinding {
     )
   }
 
-  getReferralCodeStats(code: string, _period: string): Promise<ReferralCodeStats> {
+  getReferralCodeStats(code: string): Promise<ReferralCodeStats> {
     const codeVal = referralCodeToScVal(code)
     return this.simulateRead(
       "get_referral_stats",

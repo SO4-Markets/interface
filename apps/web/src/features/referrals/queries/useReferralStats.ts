@@ -1,6 +1,4 @@
 import { useQuery } from "@tanstack/react-query"
-import { getTierFromVolume } from "../data/tiers"
-import type { TimePeriod } from "../hooks/use-referrals-data"
 import type { TierLevel } from "@/lib/contracts"
 import { referralStorageClient } from "@/lib/contracts"
 import { queryKeys } from "@/shared/lib/query-keys"
@@ -16,26 +14,31 @@ export type ReferralStats = {
   totalRebatesUsd: number
   /** Claimable rebate balance for traders (USD). */
   claimableRebateUsd: number
-  /** Affiliate tier derived from referred volume. */
+  /** Affiliate tier confirmed by the referral storage contract. */
   tier: TierLevel
 }
 
 /**
  * Aggregate stats for an affiliate `code` (#57): total traders, 24h and
- * all-time referred volume, total rebates earned, and tier. Drives
- * `affiliates-tab.tsx` and trader rebate views in `traders-tab.tsx`.
+ * all-time referred volume, total rebates earned, and the contract-confirmed
+ * tier. The contract exposes exactly two verified windows — trailing 24h and
+ * all-time — so this hook deliberately takes no period argument; consumers
+ * pick the window they render and must label it honestly (issue 1198). The
+ * tier is the contract's confirmed value, never re-derived from a volume
+ * figure measured over a different window than tier qualification uses
+ * (issue 1199). Drives `affiliates-tab.tsx` and the rebate view in
+ * `traders-tab.tsx`.
  */
-export function useReferralStats(code: string | null, period: TimePeriod = "total") {
+export function useReferralStats(code: string | null) {
   return useQuery<ReferralStats>({
-    queryKey: queryKeys.referrals.stats(code, period),
+    queryKey: queryKeys.referrals.stats(code),
     queryFn: async (): Promise<ReferralStats> => {
       const client = referralStorageClient
-      const onChain = await client.getStatsForCode(code as string, period)
+      const onChain = await client.getStatsForCode(code as string)
 
-      const tier =
-        onChain.totalVolumeUsd > 0
-          ? getTierFromVolume(onChain.totalVolumeUsd).level
-          : onChain.tier
+      // Clamp defensively: the contract returns 1–3, but a malformed row must
+      // not smuggle an out-of-range tier into the UI.
+      const tier = Math.min(3, Math.max(1, onChain.tier)) as TierLevel
 
       return {
         totalTraders: onChain.totalTraders,
