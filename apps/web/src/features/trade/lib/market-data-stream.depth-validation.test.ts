@@ -150,6 +150,20 @@ describe("live depth handling", () => {
 })
 
 describe("snapshot validation", () => {
+  it.each([
+    null,
+    snapshotBody({ lastUpdateId: "100" }),
+    snapshotBody({ bids: null }),
+  ])("rejects malformed snapshot payload %j", async (body) => {
+    stubSnapshot(body)
+    const shared = marketSubscriptionManager.getOrCreate(SYMBOL)
+    unsubscribe = shared.subscribeBook(() => {})
+    FakeWebSocket.instances.at(-1)!.open()
+    await vi.waitFor(() => expect(shared.getBookState().status).toBe("error"))
+    expect(shared.getBookState().bids).toEqual([])
+    expect(shared.getBookState().asks).toEqual([])
+  })
+
   it("rejects a snapshot with a bad row and leaves the book empty and counted", async () => {
     stubSnapshot(snapshotBody({ asks: [["101.00", "1"], ["102.00"]] }))
     const shared = marketSubscriptionManager.getOrCreate(SYMBOL)

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { SITE_NAME } from "./site-identity"
+import { OG_IMAGES, PWA_CONFIG, SITE_NAME, SITE_URL } from "./site-identity"
 import { pageHead } from "./page-head"
 
 // The route modules pull in their page components; only `head()` is under
@@ -26,28 +26,41 @@ describe("pageHead", () => {
     expect(meta).toContainEqual({ property: "og:description", content: "Trade perps." })
     expect(meta).toContainEqual({ name: "twitter:title", content: title })
     expect(meta).toContainEqual({ name: "twitter:description", content: "Trade perps." })
+    expect(meta).toContainEqual({ property: "og:image", content: `${SITE_URL}${PWA_CONFIG.defaultOgImage}` })
+    expect(meta).toContainEqual({ property: "og:image:type", content: "image/png" })
   })
 })
 
 describe("per-route head (issue 944)", () => {
   const routes = [
-    ["Trade", () => import("../../routes/trade")],
-    ["Earn", () => import("../../routes/earn")],
-    ["Pools", () => import("../../routes/pools")],
-    ["Testnet Faucet", () => import("../../routes/faucet")],
-    ["Changelog", () => import("../../routes/changelog")],
-    ["Referrals", () => import("../../routes/referrals")],
+    ["Trade", OG_IMAGES.trade, () => import("../../routes/trade")],
+    ["Earn", OG_IMAGES.earn, () => import("../../routes/earn")],
+    ["Pools", OG_IMAGES.pools, () => import("../../routes/pools")],
+    ["Testnet Faucet", OG_IMAGES.faucet, () => import("../../routes/faucet")],
+    ["Changelog", OG_IMAGES.changelog, () => import("../../routes/changelog")],
+    ["Referrals", OG_IMAGES.referrals, () => import("../../routes/referrals")],
   ] as const
 
-  it.each(routes)("%s declares its own title and description", async (label, load) => {
-    const { Route } = await load()
-    const meta = metaOf(Route.options.head)
-    expect(meta.find((m) => m.title)?.title).toBe(`${label} · ${SITE_NAME}`)
-    expect(meta.find((m) => m.name === "description")?.content).toBeTruthy()
-  })
+  it.each(routes)(
+    "%s declares its own title, description, and share image",
+    async (label, image, load) => {
+      const { Route } = await load()
+      const meta = metaOf(Route.options.head)
+      expect(meta.find((m) => m.title)?.title).toBe(`${label} · ${SITE_NAME}`)
+      expect(meta.find((m) => m.name === "description")?.content).toBeTruthy()
+      expect(meta.find((m) => m.property === "og:image")?.content).toBe(
+        `${SITE_URL}${image}`,
+      )
+    },
+  )
 
-  it("keeps the landing page on the root route's title and description", async () => {
+  it("adds landing-page OG metadata and structured data", async () => {
     const { Route } = await import("../../routes/index")
-    expect(metaOf(Route.options.head)).toEqual([])
+    const meta = metaOf(Route.options.head)
+    expect(meta.find((m) => m.title)?.title).toContain(SITE_NAME)
+    expect(meta).toContainEqual({
+      property: "og:image",
+      content: `${SITE_URL}${OG_IMAGES.home}`,
+    })
   })
 })

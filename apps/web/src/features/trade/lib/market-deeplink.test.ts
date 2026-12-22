@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { resolveTradeMarketDeepLink } from "./market-deeplink"
 import type { Market } from "../data/markets"
 import type { Token } from "../data/tokens"
-import { resolveTradeMarketDeepLink } from "./market-deeplink"
 
 const btcAddress = "GTESTBTC"
 const ethAddress = "GTESTETH"

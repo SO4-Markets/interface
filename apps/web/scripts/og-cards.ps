@@ -1,0 +1,98 @@
+%!PS-Adobe-3.0
+%% Render with Ghostscript png16m at 72 dpi, one page per route.
+%%Pages: 7
+%%BoundingBox: 0 0 1200 630
+%%EndComments
+
+/drawCard {
+  /blue exch def
+  /green exch def
+  /red exch def
+  /description exch def
+  /section exch def
+  /title exch def
+  /slug exch def
+
+  << /PageSize [1200 630] >> setpagedevice
+  0.035 0.043 0.086 setrgbcolor
+  newpath 0 0 moveto 1200 0 lineto 1200 630 lineto 0 630 lineto closepath fill
+
+  0.075 0.087 0.14 setrgbcolor
+  1 setlinewidth
+  120 0 moveto 120 630 lineto stroke
+  240 0 moveto 240 630 lineto stroke
+  360 0 moveto 360 630 lineto stroke
+  480 0 moveto 480 630 lineto stroke
+  600 0 moveto 600 630 lineto stroke
+  720 0 moveto 720 630 lineto stroke
+  840 0 moveto 840 630 lineto stroke
+  960 0 moveto 960 630 lineto stroke
+  1080 0 moveto 1080 630 lineto stroke
+  0 105 moveto 1200 105 lineto stroke
+  0 210 moveto 1200 210 lineto stroke
+  0 315 moveto 1200 315 lineto stroke
+  0 420 moveto 1200 420 lineto stroke
+  0 525 moveto 1200 525 lineto stroke
+
+  red green blue setrgbcolor
+  newpath 0 625 moveto 280 625 lineto 280 630 lineto 0 630 lineto closepath fill
+  newpath 76 548 moveto 92 557 lineto 108 548 lineto 108 530 lineto
+    92 521 lineto 76 530 lineto closepath fill
+  1 1 1 setrgbcolor
+  /Helvetica-Bold findfont 23 scalefont setfont
+  126 540 moveto (SO4 MARKET) show
+  0.56 0.59 0.68 setrgbcolor
+  /Helvetica findfont 12 scalefont setfont
+  126 520 moveto (ON-CHAIN PERPETUAL MARKETS) show
+
+  red green blue setrgbcolor
+  /Helvetica-Bold findfont 14 scalefont setfont
+  78 435 moveto section show
+  1 1 1 setrgbcolor
+  /Helvetica-Bold findfont 56 scalefont setfont
+  78 347 moveto title show
+  0.72 0.75 0.82 setrgbcolor
+  /Helvetica findfont 20 scalefont setfont
+  78 302 moveto description show
+
+  0.075 0.09 0.15 setrgbcolor
+  newpath 710 143 moveto 1118 143 lineto 1118 457 lineto 710 457 lineto closepath fill
+  0.17 0.19 0.26 setrgbcolor
+  1 setlinewidth
+  742 194 moveto 1086 194 lineto stroke
+  742 251 moveto 1086 251 lineto stroke
+  742 308 moveto 1086 308 lineto stroke
+  742 365 moveto 1086 365 lineto stroke
+  742 422 moveto 1086 422 lineto stroke
+
+  red green blue setrgbcolor
+  newpath 748 211 moveto
+    797 231 lineto 846 222 lineto 895 275 lineto 944 263 lineto
+    993 332 lineto 1042 319 lineto 1090 397 lineto
+  4 setlinewidth stroke
+  8 setlinewidth
+  748 211 moveto 748 211 lineto stroke
+  797 231 moveto 797 231 lineto stroke
+  846 222 moveto 846 222 lineto stroke
+  895 275 moveto 895 275 lineto stroke
+  944 263 moveto 944 263 lineto stroke
+  993 332 moveto 993 332 lineto stroke
+  1042 319 moveto 1042 319 lineto stroke
+  1090 397 moveto 1090 397 lineto stroke
+
+  0.56 0.59 0.68 setrgbcolor
+  /Helvetica findfont 13 scalefont setfont
+  78 78 moveto (SO4.MARKET) show
+  1 1 1 setrgbcolor
+  /Helvetica-Bold findfont 13 scalefont setfont
+  930 78 moveto slug show
+  showpage
+} bind def
+
+(/) (Market Overview) (MARKET OVERVIEW) (Unified liquidity. Deep books. Self-custodied risk.) 0.20 0.68 1.00 drawCard
+(/trade) (Trade) (PERPETUAL MARKETS) (Execute long and short positions on-chain.) 0.20 0.68 1.00 drawCard
+(/pools) (Liquidity Pools) (LIQUIDITY) (Provide liquidity and track pool performance.) 0.24 0.82 0.60 drawCard
+(/earn) (Earn Rewards) (EARN REWARDS) (Stake SO4 and earn from protocol rewards.) 0.66 0.46 1.00 drawCard
+(/faucet) (Testnet Faucet) (TESTNET) (Claim test tokens and explore the platform.) 1.00 0.69 0.25 drawCard
+(/referrals) (Referrals) (REFERRALS) (Share SO4 and earn from trader activity.) 1.00 0.39 0.62 drawCard
+(/changelog) (Changelog) (PRODUCT UPDATES) (See what is new across SO4 Market.) 0.27 0.75 0.94 drawCard

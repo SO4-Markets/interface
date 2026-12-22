@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { MARKETS } from "../data/markets"
+import { getEnabledMarketsForIndexToken, resolveTradeMarketDeepLink } from "../lib/market-deeplink"
 import { queryKeys } from "../lib/query-keys"
 import { useTokenList } from "./useTokenList"
 import type { Market } from "../data/markets"
 import { queryPolicy } from "@/shared/lib/query-policies"
 import { syntheticsReaderClient } from "@/lib/contracts"
-import { getEnabledMarketsForIndexToken, resolveTradeMarketDeepLink } from "../lib/market-deeplink"
 
 async function fetchMarkets(): Promise<Array<Market>> {
   const client = syntheticsReaderClient

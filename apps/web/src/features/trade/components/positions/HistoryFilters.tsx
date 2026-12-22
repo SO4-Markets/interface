@@ -1,5 +1,5 @@
-import { MARKETS } from "../../data/markets"
 import { Button } from "@workspace/ui/components/button"
+import { MARKETS } from "../../data/markets"
 import type { HistoryTimeRange } from "../../lib/order-history"
 
 type Props = {

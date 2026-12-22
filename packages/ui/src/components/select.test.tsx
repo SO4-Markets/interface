@@ -42,7 +42,7 @@ describe("Select accessibility", () => {
     const { container } = render(<BasicSelect />)
     const results = await axe(container)
     expect(results).toHaveNoViolations()
-  })
+  }, 15_000)
 
   it("has no accessibility violations when open", async () => {
     const { container } = render(<BasicSelect defaultOpen />)

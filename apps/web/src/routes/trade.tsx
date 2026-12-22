@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Suspense, lazy } from "react"
 import { LoadingPage } from "../shared/components/LoadingPage"
 import { pageHead } from "../shared/lib/page-head"
+import { OG_IMAGES } from "../shared/lib/site-identity"
 import { optionalSearchString } from "../shared/lib/table-sort"
 
 // Lazy load the heavy trade page to reduce initial bundle
@@ -32,6 +33,8 @@ export const Route = createFileRoute("/trade")({
     pageHead({
       title: "Trade",
       description: "Trade on-chain perpetuals with long and short positions on SO4 Market.",
+      path: "/trade",
+      image: OG_IMAGES.trade,
     }),
   component: () => (
     <Suspense fallback={<LoadingPage />}>

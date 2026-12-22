@@ -27,6 +27,25 @@ export const SITE_DESCRIPTION =
   "A unified-liquidity perp DEX. Deep books, sub-second matching, and self-custodied risk — built for traders who care where their fills come from."
 export const SITE_LOGO_URL = `${SITE_URL}/logo512.png`
 export const TWITTER_HANDLE = "@so4market"
+export const OG_IMAGES = {
+  home: "/og-image.png",
+  trade: "/og-trade.png",
+  pools: "/og-pools.png",
+  earn: "/og-earn.png",
+  changelog: "/og-changelog.png",
+  referrals: "/og-referrals.png",
+  faucet: "/og-faucet.png",
+} as const
+
+export const SITEMAP_PATHS = [
+  "/",
+  "/trade",
+  "/pools",
+  "/earn",
+  "/changelog",
+  "/referrals",
+  "/faucet",
+] as const
 
 /**
  * Browser-install metadata is kept with the rest of the site's identity so
@@ -34,9 +53,16 @@ export const TWITTER_HANDLE = "@so4market"
  */
 export const PWA_CONFIG = {
   shortName: "SO4",
+  manifestName: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  manifestDescription: SITE_DESCRIPTION,
   appleMobileWebAppTitle: SITE_NAME,
   appleStatusBarStyle: "black-translucent",
   splashImage: "/logo512.png",
+  themeColor: "#111126", // ds-allow: browser chrome and manifest colors must be literal values.
+  backgroundColor: "#111126", // ds-allow: the install manifest requires a literal background color.
+  defaultOgImage: OG_IMAGES.home,
+  ogImageWidth: "1200",
+  ogImageHeight: "630",
 } as const
 
 /** Return the canonical origin URL for a route pathname, without a query. */

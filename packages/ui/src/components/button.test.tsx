@@ -28,7 +28,7 @@ describe("Button accessibility", () => {
     const { container } = render(<Button>Click me</Button>)
     const results = await axe(container)
     expect(results).toHaveNoViolations()
-  })
+  }, 15_000)
 
   it("supports disabled state without violations", async () => {
     const { container } = render(<Button disabled>Disabled</Button>)

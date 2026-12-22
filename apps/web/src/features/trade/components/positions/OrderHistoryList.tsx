@@ -10,6 +10,9 @@ import { amendOrderViaReplace, cancelOrder } from "../../lib/stellar"
 import {
   DEFAULT_ORDER_HISTORY_FILTERS,
   HISTORY_TIME_RANGE_LABEL,
+  orderHistoryFiltersAreDefault,
+  orderHistoryFiltersFromSearch,
+  orderHistoryFiltersToSearch,
 } from "../../lib/order-history"
 import {
   ORDER_LIFECYCLE_BADGE,
@@ -55,8 +58,8 @@ export function OrderHistoryList() {
   const search = tradeRoute.useSearch()
   const navigate = tradeRoute.useNavigate()
   const account = useWalletStore((state) => state.address)
-  const [filters, setFilters] = useState<OrderHistoryFilters>(
-    DEFAULT_ORDER_HISTORY_FILTERS
+  const [filters, setFilters] = useState<OrderHistoryFilters>(() =>
+    orderHistoryFiltersFromSearch(search),
   )
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [amending, setAmending] = useState<OrderHistoryRow | null>(null)

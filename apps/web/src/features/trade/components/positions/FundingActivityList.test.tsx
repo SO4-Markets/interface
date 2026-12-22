@@ -31,7 +31,7 @@ const mockFeeClaimsData = {
   isLoading: false,
   isFetchingNextPage: false,
   hasNextPage: false,
-  error: null,
+  error: null as Error | null,
   isDisabled: false,
   fetchNextPage: vi.fn(),
   refetch: vi.fn(),

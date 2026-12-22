@@ -407,7 +407,7 @@ function pickStage(value: unknown): OrderLifecycleStage | "all" {
  * two different cache identities for the same view (OB-087).
  */
 export function normaliseOrderHistoryFilters(
-  filters?: Partial<OrderHistoryFilters> | null,
+  filters?: Partial<Record<keyof OrderHistoryFilters, unknown>> | null,
 ): OrderHistoryFilters {
   const marketKey = filters?.marketKey
   return {
@@ -419,7 +419,7 @@ export function normaliseOrderHistoryFilters(
 }
 
 export function normaliseFillFilters(
-  filters?: Partial<FillFilters> | null,
+  filters?: Partial<Record<keyof FillFilters, unknown>> | null,
 ): FillFilters {
   const marketKey = filters?.marketKey
   const side = filters?.side
@@ -632,5 +632,4 @@ export function nextRetainedPrefixSize(
     ? requestedSize + pageSize
     : undefined
 }
-
 

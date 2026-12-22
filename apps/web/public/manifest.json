@@ -1,40 +1,79 @@
 {
+  "id": "/",
   "short_name": "SO4",
-  "name": "SO4 Market \u2014 On-chain perpetuals",
-  "description": "A unified-liquidity perp DEX. Deep books, sub-second matching, and self-custodied risk.",
+  "name": "SO4 Market — On-chain perpetuals",
+  "description": "A unified-liquidity perp DEX. Deep books, sub-second matching, and self-custodied risk — built for traders who care where their fills come from.",
   "icons": [
     {
-      "src": "favicon.svg",
+      "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "logo192.webp",
+      "src": "/logo192.webp",
       "sizes": "192x192",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "logo192.png",
-      "type": "image/png",
+      "src": "/logo192.png",
       "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "logo512.webp",
+      "src": "/logo512.webp",
       "sizes": "512x512",
       "type": "image/webp",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "logo512.png",
-      "type": "image/png",
+      "src": "/logo512.png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
-  "start_url": ".",
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "SO4 Market trading platform"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Trade",
+      "short_name": "Trade",
+      "description": "Open perpetual markets",
+      "url": "/trade",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pools",
+      "short_name": "Pools",
+      "description": "View liquidity pools",
+      "url": "/pools",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "#111126",
   "background_color": "#111126"

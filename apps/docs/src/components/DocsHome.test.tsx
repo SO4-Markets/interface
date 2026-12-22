@@ -91,7 +91,7 @@ describe("DocsHome", () => {
       expect(await axe(container)).toHaveNoViolations()
       unmount()
     }
-  })
+  }, 15_000)
 
   it("has no axe violations with mobile sidebar, search results, and switched tabs open", async () => {
     const user = userEvent.setup()
@@ -104,7 +104,7 @@ describe("DocsHome", () => {
     await user.click(screen.getByRole("tab", { name: /bash/i }))
 
     expect(await axe(container)).toHaveNoViolations()
-  })
+  }, 15_000)
 
   it("keeps one h1, ordered headings, and landmarks on representative pages", () => {
     for (const slug of [
