@@ -1,7 +1,10 @@
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
 import { getAffiliateCode, getTraderDiscountBps, getTraderReferralCode, referralStorageClient } from "@/lib/contracts"
 import { queryKeys } from "@/shared/lib/query-keys"
+import type { TraderReferral } from "@/lib/graphql/types"
+import { useAffiliateTraders } from "./useAffiliateTraders"
 
 export type TimePeriod = "24h" | "7d" | "30d" | "90d" | "total"
 
@@ -23,11 +26,68 @@ export type AffiliateStats = {
   lastUpdated: string | null
 }
 
+/**
+ * One roster row on the affiliates tab. `volumeUsd` and `commissionUsd` are
+ * `null` until a per-trader aggregate source exists: the indexer records the
+ * trader↔affiliate relationship, not their fills, so the UI labels them as
+ * unindexed instead of inventing numbers (issue 1200).
+ */
 export type AffiliateReferral = {
   account: string
-  volumeUsd: number
-  commissionUsd: number
-  registeredAt: string
+  volumeUsd: number | null
+  commissionUsd: number | null
+  registeredAt: string | null
+}
+
+export type AffiliateReferralsResult = {
+  data: Array<AffiliateReferral>
+  isLoading: boolean
+  /** True when the indexer is switched off — distinct from an empty roster. */
+  isDisabled: boolean
+  error: Error | null
+}
+
+function referralSortKey(row: TraderReferral): number {
+  const timestamp = row.createdTimestamp ? new Date(row.createdTimestamp).getTime() : 0
+  return Number.isNaN(timestamp) ? 0 : timestamp
+}
+
+function isoOrNull(value: Date | string | null | undefined): string | null {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(value)
+  const time = date.getTime()
+  return Number.isNaN(time) ? null : date.toISOString()
+}
+
+/**
+ * Map indexed trader↔affiliate relationships to stable roster entries for the
+ * connected `owner`: keep one row per trader (the newest assignment wins a
+ * duplicate), drop rows the indexer attributes to another referrer, order by
+ * registration date (newest first), and carry null volume/commission fields
+ * the indexer does not provide.
+ */
+export function mapAffiliateRoster(
+  rows: Array<TraderReferral>,
+  owner: string | null,
+): Array<AffiliateReferral> {
+  const byTrader = new Map<string, TraderReferral>()
+
+  for (const row of rows) {
+    if (owner && row.referrer && row.referrer !== owner) continue
+    const existing = byTrader.get(row.trader)
+    if (!existing || referralSortKey(row) >= referralSortKey(existing)) {
+      byTrader.set(row.trader, row)
+    }
+  }
+
+  return Array.from(byTrader.values())
+    .sort((a, b) => referralSortKey(b) - referralSortKey(a))
+    .map((row) => ({
+      account: row.trader,
+      volumeUsd: null,
+      commissionUsd: null,
+      registeredAt: isoOrNull(row.createdTimestamp),
+    }))
 }
 
 export type DistributionEntry = {
@@ -80,7 +140,7 @@ export function useTraderStats(period: TimePeriod = "total") {
   })
 }
 
-export function useAffiliateStats(_period: TimePeriod = "total") {
+export function useAffiliateStats() {
   const address = useWalletStore((state) => state.address)
 
   return useQuery<AffiliateStats>({
@@ -113,17 +173,22 @@ export function useAffiliateStats(_period: TimePeriod = "total") {
   })
 }
 
-export function useAffiliateReferrals() {
+/**
+ * Roster of traders indexed as referred by the connected wallet. Backed by the
+ * SubQuery `traderReferrals` table via `useAffiliateTraders`, keyed by owner so
+ * switching accounts can never surface the previous owner's roster (issue
+ * 1200). Degrades to an empty roster only when there is genuinely nothing
+ * indexed; a disabled indexer is reported through `isDisabled`.
+ */
+export function useAffiliateReferrals(): AffiliateReferralsResult {
   const address = useWalletStore((state) => state.address)
+  const { data: traders, isLoading, isDisabled, error } = useAffiliateTraders(address)
+  const data = useMemo(
+    () => mapAffiliateRoster(traders, address),
+    [traders, address],
+  )
 
-  return useQuery<Array<AffiliateReferral>>({
-    queryKey: queryKeys.referrals.affiliateReferrals(address),
-    // Per-referral volume and commission data require an off-chain event indexer.
-    // There is no on-chain bulk query for this. Return empty until an indexer exists.
-    queryFn: (): Array<AffiliateReferral> => [],
-    enabled: !!address,
-    staleTime: 60_000,
-  })
+  return { data, isLoading, isDisabled, error }
 }
 
 export function useDistributions() {

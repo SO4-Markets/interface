@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { LoadingButton } from "@workspace/ui/components/loading-button"
@@ -11,9 +12,7 @@ import {
   setTraderReferralCode,
   validateReferralCode,
 } from "../../lib/referrals"
-import { TimePeriodFilter } from "../shared/time-period-filter"
 import { StatChartCard } from "../shared/stat-chart-card"
-import type { TimePeriod } from "../../hooks/use-referrals-data"
 import { useWalletStore } from "@/features/wallet/store/wallet-store"
 import { formatUsd } from "@/shared/lib/format"
 
@@ -121,8 +120,8 @@ function JoinCodeForm({ onSuccess }: JoinCodeFormProps) {
         <div className="grid grid-cols-3 gap-2">
           {[
             { label: "Bronze", pct: 5, vol: "Any volume", color: "text-orange-400 bg-orange-500/10 ring-orange-500/20" },
-            { label: "Silver", pct: 5, vol: "$2.5K+ / mo", color: "text-slate-300 bg-slate-500/10 ring-slate-400/20" },
-            { label: "Gold", pct: 5, vol: "$25K+ / mo", color: "text-yellow-400 bg-yellow-500/10 ring-yellow-400/20" },
+            { label: "Silver", pct: 5, vol: "$2.5K+ all-time", color: "text-slate-300 bg-slate-500/10 ring-slate-400/20" },
+            { label: "Gold", pct: 5, vol: "$25K+ all-time", color: "text-yellow-400 bg-yellow-500/10 ring-yellow-400/20" },
           ].map((tier) => (
             <div key={tier.label} className="rounded-lg border border-border bg-muted/20 p-3 text-center">
               <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-10 font-semibold ring-1 ${tier.color}`}>
@@ -142,8 +141,6 @@ type OverviewProps = {
   stats: ReturnType<typeof useTraderStats>["data"]
   rebateStats: ReturnType<typeof useReferralStats>["data"]
   isLoading: boolean
-  period: TimePeriod
-  onPeriodChange: (p: TimePeriod) => void
   onClaimRebates: () => void
   claiming: boolean
 }
@@ -152,8 +149,6 @@ function Overview({
   stats,
   rebateStats,
   isLoading,
-  period,
-  onPeriodChange,
   onClaimRebates,
   claiming,
 }: OverviewProps) {
@@ -163,7 +158,9 @@ function Overview({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-13 font-semibold">Overview</h2>
-        <TimePeriodFilter value={period} onChange={onPeriodChange} />
+        <span className="text-11 text-muted-foreground">
+          All figures are lifetime totals
+        </span>
       </div>
 
       {isLoading ? (
@@ -175,16 +172,18 @@ function Overview({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <StatChartCard
             title="Trading volume"
-            tooltip="Your total trading volume during this period"
+            tooltip="Your all-time trading volume while a referral code is active"
             value={stats?.tradingVolumeUsd ?? 0}
-            period={period}
+            period="total"
+            caption="Lifetime"
             accent="blue"
           />
           <StatChartCard
             title="Discounts"
             tooltip="Total fee savings from your referral code"
             value={stats?.discountUsd ?? rebateStats?.totalRebatesUsd ?? 0}
-            period={period}
+            period="total"
+            caption="Lifetime"
             accent="green"
           />
         </div>
@@ -260,13 +259,11 @@ type Props = {
 
 export function TradersTab({ onCodeApplied }: Props) {
   const account = useWalletStore((state) => state.address)
-  const [period, setPeriod] = useState<TimePeriod>("total")
   const [claiming, setClaiming] = useState(false)
 
-  const { data: stats, isLoading, refetch } = useTraderStats(period)
+  const { data: stats, isLoading, refetch } = useTraderStats()
   const { data: rebateStats, isLoading: rebateLoading } = useReferralStats(
     stats?.referralCode ?? null,
-    period,
   )
 
   const hasCode = Boolean(stats?.referralCode)
@@ -297,8 +294,6 @@ export function TradersTab({ onCodeApplied }: Props) {
         stats={stats}
         rebateStats={rebateStats}
         isLoading={isLoading || rebateLoading}
-        period={period}
-        onPeriodChange={setPeriod}
         onClaimRebates={() => void handleClaimRebates()}
         claiming={claiming}
       />

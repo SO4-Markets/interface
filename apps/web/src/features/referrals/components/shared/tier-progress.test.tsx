@@ -91,4 +91,55 @@ describe("TierProgress", () => {
       expect(Number(bar.getAttribute("aria-valuenow"))).toBeLessThanOrEqual(100)
     })
   })
+
+  describe("qualifying volume unavailable (issue 1199)", () => {
+    it("keeps the confirmed tier visible without a progress bar", () => {
+      render(<TierProgress tier={2} volumeUsd={null} />)
+      expect(screen.getAllByText("Silver").length).toBeGreaterThan(0)
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+      expect(screen.getByText("Tier progress unavailable")).toBeInTheDocument()
+    })
+
+    it("does not claim any volume was measured", () => {
+      render(<TierProgress tier={1} volumeUsd={null} />)
+      expect(screen.queryByLabelText("remaining volume")).not.toBeInTheDocument()
+    })
+
+    it("still renders the maximum-tier state without volume data", () => {
+      render(<TierProgress tier={3} volumeUsd={null} />)
+      expect(screen.getByText("Maximum tier reached!")).toBeInTheDocument()
+      expect(screen.queryByText(/All-time referred volume:/)).not.toBeInTheDocument()
+    })
+  })
+
+  describe("exact tier boundaries (issue 1199)", () => {
+    it("reports a reached threshold instead of remaining volume", () => {
+      render(<TierProgress tier={1} volumeUsd={2500} />)
+      expect(screen.getByLabelText("remaining volume")).toHaveTextContent(
+        "Threshold reached",
+      )
+    })
+
+    it("fills the progress bar completely at the boundary", () => {
+      render(<TierProgress tier={1} volumeUsd={2500} />)
+      const bar = screen.getByRole("progressbar")
+      expect(bar).toHaveAttribute("aria-valuenow", "100")
+    })
+
+    it("still shows partial progress just below the boundary", () => {
+      render(<TierProgress tier={1} volumeUsd={2499.99} />)
+      const bar = screen.getByRole("progressbar")
+      expect(Number(bar.getAttribute("aria-valuenow"))).toBeGreaterThan(99)
+      expect(Number(bar.getAttribute("aria-valuenow"))).toBeLessThan(100)
+    })
+  })
+
+  describe("qualifying window copy", () => {
+    it("states the qualifying window is independent of the chart filter", () => {
+      render(<TierProgress tier={1} volumeUsd={100} />)
+      expect(
+        screen.getByText(/all-time referred volume and ignores the chart period/i),
+      ).toBeInTheDocument()
+    })
+  })
 })

@@ -179,7 +179,12 @@ vi.mock("@/features/referrals/components/referrals-sidebar", () => ({
 vi.mock("@/features/referrals/hooks/use-referrals-data", () => ({
   useTraderStats: () => ({ data: undefined }),
   useAffiliateStats: () => ({ data: undefined }),
-  useAffiliateReferrals: () => ({ data: undefined }),
+  useAffiliateReferrals: () => ({
+    data: undefined,
+    isLoading: false,
+    isDisabled: false,
+    error: null,
+  }),
   useDistributions: () => ({ data: undefined }),
 }))
 

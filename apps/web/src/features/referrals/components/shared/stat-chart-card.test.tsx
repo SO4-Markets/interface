@@ -132,4 +132,44 @@ describe("StatChartCard", () => {
     )
     expect(screen.getByText("-$500.00")).toBeInTheDocument()
   })
+
+  it("renders the window caption when provided", () => {
+    render(
+      <StatChartCard
+        title="Referred volume"
+        tooltip="test"
+        value={0}
+        period="total"
+        caption="Lifetime"
+      />,
+    )
+    expect(screen.getByText("Lifetime")).toBeInTheDocument()
+  })
+
+  it("renders no caption element when the window label is omitted", () => {
+    render(<StatChartCard title="Volume" tooltip="test" value={0} period="total" />)
+    expect(screen.queryByText("Lifetime")).not.toBeInTheDocument()
+    expect(screen.queryByText("24h")).not.toBeInTheDocument()
+  })
+
+  it("uses the axis window instead of the period for x-axis labels", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-10-15T12:30:00"))
+
+    const { container } = render(
+      <StatChartCard
+        title="Commissions"
+        tooltip="test"
+        value={0}
+        period="24h"
+        axis="total"
+        caption="Lifetime"
+      />,
+    )
+    const labels = Array.from(container.querySelectorAll('text[y="100"]')).map(
+      (element) => element.textContent,
+    )
+    // Lifetime axis: date labels, not clock times.
+    expect(labels.every((label) => /^\d{2}\/\d{2}$/.test(label))).toBe(true)
+  })
 })

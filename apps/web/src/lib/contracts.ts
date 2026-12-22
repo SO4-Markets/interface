@@ -192,8 +192,8 @@ export function getTraderDiscountBps(account: string) {
   return referralStorageClient.getTraderDiscountBps(account)
 }
 
-export function getReferralCodeStats(code: string, period: string) {
-  return referralStorageClient.getReferralCodeStats(code, period)
+export function getReferralCodeStats(code: string) {
+  return referralStorageClient.getReferralCodeStats(code)
 }
 
 export function getTraderRebateInfo(account: string) {
