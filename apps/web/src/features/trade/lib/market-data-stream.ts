@@ -4,6 +4,7 @@ import {
   DEFAULT_FRESHNESS_POLICY,
   createTelemetry,
   deriveFreshness,
+  recordBufferOverflow,
   recordMalformed,
   recordMessage,
   recordSnapshot,
@@ -23,8 +24,27 @@ const BINANCE_REST_BASE = "https://api.binance.com"
 const BINANCE_WS_URL = "wss://stream.binance.com:9443/ws"
 const LEVELS = 20
 const MAX_TRADES = 50
-const FALLBACK_POLL_INTERVAL_MS = 2000
-const WS_CONNECT_TIMEOUT_MS = 4000
+export const FALLBACK_POLL_INTERVAL_MS = 2000
+export const WS_CONNECT_TIMEOUT_MS = 4000
+// #1170: Upper bound on a single polling cycle. Long enough that a merely slow
+// feed is not cut off, but finite so one hung request cannot pin the cycle —
+// and therefore the fallback feed — open forever.
+export const FALLBACK_POLL_REQUEST_TIMEOUT_MS = 10_000
+
+// #1172: Documented capacity for the pre-snapshot depth replay buffer. Depth
+// frames arriving before the snapshot's `lastUpdateId` is known are held so
+// they can be replayed onto the snapshot; if the snapshot keeps failing those
+// frames would otherwise accumulate without limit. At roughly 10 frames/s
+// (depth@100ms) this is about a minute of buffering — long enough to ride out
+// a slow snapshot, short enough that a snapshot which never succeeds is bounded.
+// Past the cap the incomplete replay is discarded and a fresh baseline is
+// requested (see `invalidateBufferedReplay`).
+export const MAX_BUFFERED_DEPTH_UPDATES = 500
+// #1172: Backoff bounds for re-requesting that fresh baseline. Frames arrive
+// every 100 ms, so without a backoff each frame past the cap would fire its own
+// baseline request while the snapshot keeps failing.
+const BASELINE_RETRY_BASE_MS = 1_000
+const BASELINE_RETRY_MAX_MS = 30_000
 
 // OB-113: Reconnect backoff with jitter — exponential from 1 s up to 30 s cap.
 const RECONNECT_BASE_MS = 1_000
@@ -160,6 +180,8 @@ class SharedMarketSubscription {
 
   private ws: WebSocket | null = null
   private pollTimer: ReturnType<typeof setTimeout> | null = null
+  // #1170: Abort signal shared by the requests of the in-flight polling cycle.
+  private pollAbort: AbortController | null = null
   private wsTimeout: ReturnType<typeof setTimeout> | null = null
   private isDestroyed = false
 
@@ -180,6 +202,18 @@ class SharedMarketSubscription {
   private book: RawBook = { bids: new Map(), asks: new Map(), lastUpdateId: 0 }
   private bookBuffer: Array<BinanceDiffMsg> = []
   private snapshotLoaded = false
+  // #1172: Consecutive overflow resyncs, driving the baseline-request backoff,
+  // and the pending backoff timer. Only one retry is ever scheduled at a time.
+  private bufferOverflowAttempts = 0
+  private baselineRetryTimer: ReturnType<typeof setTimeout> | null = null
+  // #1171: In-flight marker for the initial depth snapshot. A consumer that
+  // mounts while one is already loading joins that request instead of starting
+  // a second, so two readers mounting together issue one fetch.
+  private pendingDepth: Promise<void> | null = null
+  // #1171: Bumped whenever a depth request is (re)started. A response whose
+  // generation no longer matches was superseded by an explicit resync (socket
+  // recovery) and is discarded rather than applied over recovered data.
+  private depthGeneration = 0
   private currentBookState: OrderBookState = {
     bids: [],
     asks: [],
@@ -201,6 +235,13 @@ class SharedMarketSubscription {
     error: null,
     isLoading: true,
   }
+  // #1171: Whether a trades snapshot has loaded at all. An illiquid market can
+  // legitimately return an empty tape, so the array length cannot stand in for
+  // "not loaded" — the previous check refetched on every subscription.
+  private tradesLoaded = false
+  // #1171: In-flight marker and generation for the trades snapshot (see depth).
+  private pendingTrades: Promise<void> | null = null
+  private tradesGeneration = 0
 
   // Live bar state per period
   private liveBars = new Map<string, OhlcBar | null>()
@@ -273,9 +314,8 @@ class SharedMarketSubscription {
     const streamName = `${this.lowerSym}@depth@100ms`
     this.ensureStream(streamName)
 
-    if (!this.snapshotLoaded) {
-      void this.fetchDepthSnapshot()
-    }
+    // #1171: share the initial snapshot with any request already in flight.
+    this.requestDepthSnapshot()
 
     return () => {
       this.bookSubscribers.delete(cb)
@@ -293,9 +333,8 @@ class SharedMarketSubscription {
     const streamName = `${this.lowerSym}@trade`
     this.ensureStream(streamName)
 
-    if (this.currentTradesResult.trades.length === 0) {
-      void this.fetchTradesSnapshot()
-    }
+    // #1171: share the initial snapshot with any request already in flight.
+    this.requestTradesSnapshot()
 
     return () => {
       this.tradesSubscribers.delete(cb)
@@ -463,11 +502,10 @@ class SharedMarketSubscription {
         // any revision gaps that accumulated while the connection was down.
         // Mark the book as not-yet-synced so updates are buffered until the
         // snapshot's lastUpdateId is known.
+        // #1171: this is the explicit resync — it supersedes any snapshot still
+        // in flight so a pre-reconnect response cannot overwrite recovered data.
         if (this.bookSubscribers.size > 0) {
-          this.snapshotLoaded = false
-          resetSnapshot(this.telemetry)
-          this.bookBuffer = []
-          void this.fetchDepthSnapshot()
+          this.requestDepthSnapshot(true)
         }
       }
 
@@ -568,9 +606,60 @@ class SharedMarketSubscription {
       applyDelta(this.book.bids, msg.b)
       applyDelta(this.book.asks, msg.a)
       this.publishBook()
-    } else {
-      this.bookBuffer.push(msg)
+      return
     }
+    this.bookBuffer.push(msg)
+    // #1172: bound the pre-snapshot replay. A snapshot that keeps failing while
+    // frames keep arriving would otherwise grow this buffer without limit.
+    if (this.bookBuffer.length >= MAX_BUFFERED_DEPTH_UPDATES) {
+      this.invalidateBufferedReplay()
+    }
+  }
+
+  /**
+   * #1172: The pre-snapshot replay buffer hit its cap.
+   *
+   * The buffered frames no longer reconstruct a trustworthy book — the snapshot
+   * they were meant to reconcile against never arrived — so the incomplete
+   * replay is discarded and a fresh baseline is requested. The request is
+   * backed off, because frames arrive every 100 ms and would otherwise fire a
+   * request each while the snapshot keeps failing. Only one retry is ever
+   * pending; later overflows reuse it so a fast feed cannot starve recovery.
+   */
+  private invalidateBufferedReplay() {
+    this.bookBuffer = []
+    recordBufferOverflow(this.telemetry)
+
+    // Under polling the cycle already re-requests every interval, with its own
+    // bounded cancellation, so a separate retry would only race it.
+    if (this.isDestroyed || this.usingPolling || this.baselineRetryTimer) return
+
+    const delay = Math.min(
+      BASELINE_RETRY_BASE_MS * 2 ** this.bufferOverflowAttempts,
+      BASELINE_RETRY_MAX_MS,
+    )
+    this.bufferOverflowAttempts++
+    this.baselineRetryTimer = setTimeout(() => {
+      this.baselineRetryTimer = null
+      if (this.isDestroyed) return
+      // Force: discard whatever the previous attempt left and request a fresh
+      // baseline, superseding any depth response still in flight.
+      this.requestDepthSnapshot(true)
+    }, delay)
+  }
+
+  /** #1172: A fresh baseline landed — stop the overflow retry loop. */
+  private clearBaselineRetry() {
+    if (this.baselineRetryTimer) {
+      clearTimeout(this.baselineRetryTimer)
+      this.baselineRetryTimer = null
+    }
+    this.bufferOverflowAttempts = 0
+  }
+
+  /** #1172: Exposed for testing — pre-snapshot depth frames held for replay. */
+  public getBufferedDepthCount(): number {
+    return this.bookBuffer.length
   }
 
   private handleTradeUpdate(msg: BinanceTradeMsg) {
@@ -624,45 +713,71 @@ class SharedMarketSubscription {
     if (this.usingPolling || this.isDestroyed) return
     this.usingPolling = true
     this.setStatus("polling")
+    void this.pollCycle()
+  }
 
-    const poll = async () => {
-      if (this.isDestroyed || !this.usingPolling) return
+  /**
+   * #1170: One polling cycle.
+   *
+   * Every request in a cycle shares a single abortable signal, and the next
+   * cycle is only scheduled once all of this cycle's work has *settled*. The
+   * previous code fired the next timeout without awaiting its promises, so a
+   * response slower than one interval left two requests in flight against the
+   * same resource at once.
+   *
+   * The shared signal is aborted whenever polling stops — on socket recovery
+   * or teardown — so a response still in flight can never land after the socket
+   * has recovered and overwrite its fresher data. It is also aborted by a
+   * bounded timeout so a single hung request cannot pin the cycle open forever.
+   */
+  private async pollCycle() {
+    if (this.isDestroyed || !this.usingPolling) return
 
-      try {
-        const tasks: Array<Promise<unknown>> = []
+    const controller = new AbortController()
+    this.pollAbort = controller
+    const requestTimeout = setTimeout(
+      () => controller.abort(),
+      FALLBACK_POLL_REQUEST_TIMEOUT_MS,
+    )
 
-        if (this.bookSubscribers.size > 0) {
-          tasks.push(this.fetchDepthSnapshot())
-        }
-        if (this.tradesSubscribers.size > 0) {
-          tasks.push(this.fetchTradesSnapshot())
-        }
-        for (const period of this.klineSubscribers.keys()) {
-          tasks.push(
-            fetchOracleCandles(this.symbol, period, 1)
-              .then((res) => {
-                const bars = res.candles
-                if (bars.length > 0) {
-                  const bar = bars[bars.length - 1]
-                  this.liveBars.set(period, bar)
-                  const subs = this.klineSubscribers.get(period)
-                  if (subs) {
-                    for (const cb of subs) cb(bar)
-                  }
+    try {
+      const tasks: Array<Promise<unknown>> = []
+
+      if (this.bookSubscribers.size > 0) {
+        tasks.push(this.fetchDepthSnapshot(controller.signal))
+      }
+      if (this.tradesSubscribers.size > 0) {
+        tasks.push(this.fetchTradesSnapshot(controller.signal))
+      }
+      for (const period of this.klineSubscribers.keys()) {
+        tasks.push(
+          fetchOracleCandles(this.symbol, period, 1, controller.signal)
+            .then((res) => {
+              // #1170: drop a late response once polling has stopped.
+              if (controller.signal.aborted || this.isDestroyed || !this.usingPolling) return
+              const bars = res.candles
+              if (bars.length > 0) {
+                const bar = bars[bars.length - 1]
+                this.liveBars.set(period, bar)
+                const subs = this.klineSubscribers.get(period)
+                if (subs) {
+                  for (const cb of subs) cb(bar)
                 }
-              })
-              .catch(() => {}),
-          )
-        }
+              }
+            })
+            .catch(() => {}),
+        )
+      }
 
-      } finally {
-        if (this.shouldContinuePolling()) {
-          this.pollTimer = setTimeout(poll, FALLBACK_POLL_INTERVAL_MS)
-        }
+      // #1170: Await settled work before scheduling another cycle.
+      await Promise.allSettled(tasks)
+    } finally {
+      clearTimeout(requestTimeout)
+      if (this.pollAbort === controller) this.pollAbort = null
+      if (this.shouldContinuePolling()) {
+        this.pollTimer = setTimeout(() => void this.pollCycle(), FALLBACK_POLL_INTERVAL_MS)
       }
     }
-
-    void poll()
   }
 
   private shouldContinuePolling(): boolean {
@@ -675,18 +790,74 @@ class SharedMarketSubscription {
       clearTimeout(this.pollTimer)
       this.pollTimer = null
     }
+    // #1170: cancel any in-flight polling requests so a late response cannot
+    // overwrite data the socket has since recovered.
+    if (this.pollAbort) {
+      this.pollAbort.abort()
+      this.pollAbort = null
+    }
+  }
+
+  // ── Initial Snapshot Coalescing ─────────────────────────────────────────────
+
+  /**
+   * #1171: Start or join the initial depth snapshot.
+   *
+   * A consumer that mounts while a snapshot is already loading shares that
+   * request instead of starting a second, so the order-book panel and the
+   * freshness hook mounting together issue one fetch. If the request fails the
+   * marker is released, so the next subscriber retries.
+   *
+   * `force` is the explicit resync taken when the socket opens: it supersedes
+   * any snapshot still in flight, whose response must never land over the
+   * recovered feed.
+   */
+  private requestDepthSnapshot(force = false) {
+    if (this.isDestroyed) return
+    if (!force && (this.snapshotLoaded || this.pendingDepth)) return
+
+    const generation = ++this.depthGeneration
+    if (force) {
+      this.snapshotLoaded = false
+      resetSnapshot(this.telemetry)
+      this.bookBuffer = []
+    }
+    this.pendingDepth = this.fetchDepthSnapshot(undefined, generation).finally(() => {
+      // Release on success and failure alike — but never clear a newer request
+      // that has already superseded this one.
+      if (this.depthGeneration === generation) this.pendingDepth = null
+    })
+  }
+
+  /**
+   * #1171: Start or join the initial trades snapshot. Same coalescing as depth;
+   * `tradesLoaded` — not the array length — marks it done, so an empty tape on
+   * an illiquid market is not refetched on every subscription.
+   */
+  private requestTradesSnapshot() {
+    if (this.isDestroyed || this.tradesLoaded || this.pendingTrades) return
+
+    const generation = ++this.tradesGeneration
+    this.pendingTrades = this.fetchTradesSnapshot(undefined, generation).finally(() => {
+      if (this.tradesGeneration === generation) this.pendingTrades = null
+    })
   }
 
   // ── REST Snapshot Fetchers ──────────────────────────────────────────────────
 
-  private async fetchDepthSnapshot() {
+  private async fetchDepthSnapshot(signal?: AbortSignal, generation: number = this.depthGeneration) {
     try {
       const res = await fetch(
         `${BINANCE_REST_BASE}/api/v3/depth?symbol=${this.binanceSym}&limit=${LEVELS * 2}`,
+        signal ? { signal } : undefined,
       )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as BinanceSnapshot
-      if (this.isDestroyed) return
+      // #1170: a poll response that lands after polling stopped (the socket
+      // recovered) or after teardown must not touch the book.
+      if (this.isDestroyed || signal?.aborted) return
+      // #1171: a response superseded by an explicit resync must not be applied.
+      if (generation !== this.depthGeneration) return
 
       // A snapshot is held to the same row rules as a delta, and is rejected
       // whole: the book stays as it was and the failure is counted.
@@ -718,10 +889,15 @@ class SharedMarketSubscription {
       )
       this.bookBuffer = []
       this.snapshotLoaded = true
+      // #1172: a fresh baseline landed — stop the overflow retry loop.
+      this.clearBaselineRetry()
       recordSnapshot(this.telemetry, Date.now(), newestRevision)
       this.publishBook()
     } catch {
-      if (this.isDestroyed) return
+      // #1170: an aborted poll is a deliberate cancellation, not a feed error.
+      if (this.isDestroyed || signal?.aborted) return
+      // #1171: a superseded request must not push its stale status either.
+      if (generation !== this.depthGeneration) return
       this.currentBookState = {
         ...this.currentBookState,
         status: this.usingPolling ? "polling" : "error",
@@ -731,14 +907,19 @@ class SharedMarketSubscription {
     }
   }
 
-  private async fetchTradesSnapshot() {
+  private async fetchTradesSnapshot(signal?: AbortSignal, generation: number = this.tradesGeneration) {
     try {
       const res = await fetch(
         `${BINANCE_REST_BASE}/api/v3/trades?symbol=${this.binanceSym}&limit=${MAX_TRADES}`,
+        signal ? { signal } : undefined,
       )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const raw = (await res.json()) as Array<BinanceRestTrade>
-      if (this.isDestroyed) return
+      // #1170: a poll response that lands after polling stopped (the socket
+      // recovered) or after teardown must not touch the trades tape.
+      if (this.isDestroyed || signal?.aborted) return
+      // #1171: a response superseded by a newer request must not be applied.
+      if (generation !== this.tradesGeneration) return
 
       const parsed: Array<TradeItem> = raw.map((item) => ({
         id: String(item.id),
@@ -755,6 +936,9 @@ class SharedMarketSubscription {
       }))
 
       const merged = deduplicateAndSortTrades([...parsed, ...this.currentTradesResult.trades])
+      // #1171: mark the snapshot as loaded so `requestTradesSnapshot` stops
+      // refetching — even for an empty tape on an illiquid market.
+      this.tradesLoaded = true
       this.currentTradesResult = {
         trades: merged,
         status: this.status,
@@ -763,7 +947,11 @@ class SharedMarketSubscription {
       }
       this.broadcastTrades()
     } catch {
-      if (this.isDestroyed) return
+      // #1170: an aborted poll is a deliberate cancellation, not a feed error.
+      if (this.isDestroyed || signal?.aborted) return
+      // #1171: a superseded request must not push its stale status either.
+      // `tradesLoaded` stays false, so the next subscriber retries.
+      if (generation !== this.tradesGeneration) return
       this.currentTradesResult = {
         ...this.currentTradesResult,
         status: this.usingPolling ? "polling" : "error",
@@ -837,6 +1025,9 @@ class SharedMarketSubscription {
       this.reconnectTimer = null
     }
     this.stopPollingFallback()
+    // #1172: release the buffered replay and any pending baseline retry.
+    this.clearBaselineRetry()
+    this.bookBuffer = []
 
     if (this.ws) {
       this.ws.onopen = null
