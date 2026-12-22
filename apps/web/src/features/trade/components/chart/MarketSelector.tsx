@@ -1,6 +1,6 @@
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react"
-import { registerMarketSearchOpener } from "../../lib/market-search"
+import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
+import { registerMarketSearchOpener } from "../../lib/market-search"
 import { activeQueryNetwork } from "../../lib/query-keys"
 import { useTokenPrices } from "../../hooks/useTokenPrices"
 import { usePriceDelta24h } from "../../hooks/usePriceDelta24h"

@@ -31,7 +31,7 @@ vi.mock("@creit.tech/stellar-wallets-kit/sdk", () => ({
   },
 }))
 
-describe("WalletSelectModal — wallet selection (#330)", () => {
+describe("ConnectButton wallet modal — canonical wallet selector (#948)", () => {
   beforeEach(() => {
     useWalletStore.setState({
       address: null,

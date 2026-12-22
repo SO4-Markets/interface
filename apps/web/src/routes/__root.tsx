@@ -43,7 +43,7 @@ const DESCRIPTION = SITE_DESCRIPTION
 // OG/Twitter image alt) are fixed now since they're the page's actual SEO
 // surface; DESCRIPTION's dash is a genuine sentence break, not a list
 // separator, and stays.
-const OG_IMAGE = `${SITE_URL}/og-image.webp`
+const OG_IMAGE = `${SITE_URL}${PWA_CONFIG.defaultOgImage}`
 
 // Site-wide structured data. Page-specific schemas (Organization on `/`,
 // FAQPage on `/referrals`) are attached by those routes' `head()` (issue 954).
@@ -71,7 +71,7 @@ export const Route = createRootRoute({
         // ds-allow: <meta content> requires a literal color string for
         // mobile browser chrome tinting — can't reference a CSS custom
         // property here, so it can't be sourced from the token system.
-        { name: "theme-color", content: "#111126" },
+        { name: "theme-color", content: PWA_CONFIG.themeColor },
         { name: "color-scheme", content: "dark light" },
         // Prevents phone number detection on iOS / Android WebView
         { name: "format-detection", content: "telephone=no" },
@@ -99,7 +99,7 @@ export const Route = createRootRoute({
         { property: "og:image", content: OG_IMAGE },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
-        { property: "og:image:type", content: "image/webp" },
+        { property: "og:image:type", content: "image/png" },
         {
           property: "og:image:alt",
           content: `${SITE_NAME} · ${SITE_TAGLINE} DEX · unified liquidity for modern markets`,

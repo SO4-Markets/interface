@@ -153,6 +153,17 @@ type BinanceSnapshot = {
   asks: Array<[string, string]>
 }
 
+function isBinanceSnapshot(data: unknown): data is BinanceSnapshot {
+  if (typeof data !== "object" || data === null) return false
+  const snapshot = data as Record<string, unknown>
+  return (
+    typeof snapshot.lastUpdateId === "number" &&
+    Number.isFinite(snapshot.lastUpdateId) &&
+    isValidDepthSide(snapshot.bids) &&
+    isValidDepthSide(snapshot.asks)
+  )
+}
+
 class SharedMarketSubscription {
   private symbol: string
   private binanceSym: string
@@ -685,19 +696,12 @@ class SharedMarketSubscription {
         `${BINANCE_REST_BASE}/api/v3/depth?symbol=${this.binanceSym}&limit=${LEVELS * 2}`,
       )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as BinanceSnapshot
+      const data: unknown = await res.json()
       if (this.isDestroyed) return
 
       // A snapshot is held to the same row rules as a delta, and is rejected
       // whole: the book stays as it was and the failure is counted.
-      if (
-        typeof data !== "object" ||
-        data === null ||
-        typeof data.lastUpdateId !== "number" ||
-        !Number.isFinite(data.lastUpdateId) ||
-        !isValidDepthSide(data.bids) ||
-        !isValidDepthSide(data.asks)
-      ) {
+      if (!isBinanceSnapshot(data)) {
         recordMalformed(this.telemetry, Date.now())
         throw new Error("Malformed depth snapshot")
       }
@@ -721,7 +725,6 @@ class SharedMarketSubscription {
       recordSnapshot(this.telemetry, Date.now(), newestRevision)
       this.publishBook()
     } catch {
-      if (this.isDestroyed) return
       this.currentBookState = {
         ...this.currentBookState,
         status: this.usingPolling ? "polling" : "error",

@@ -1,11 +1,15 @@
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   DOCS_URL,
   FOOTER_LINKS,
+  OG_IMAGES,
   PWA_CONFIG,
   REPO_URL,
+  SITEMAP_PATHS,
+  SITE_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
   SOCIAL_URLS,
@@ -40,6 +44,8 @@ describe("canonical product identity (#846)", () => {
   it("keeps iOS install metadata in the shared site configuration", () => {
     expect(PWA_CONFIG).toMatchObject({
       shortName: "SO4",
+      manifestName: "SO4 Market — On-chain perpetuals",
+      manifestDescription: SITE_DESCRIPTION,
       appleMobileWebAppTitle: SITE_NAME,
       appleStatusBarStyle: "black-translucent",
       splashImage: "/logo512.png",
@@ -77,6 +83,46 @@ describe("canonical product identity (#846)", () => {
     expect(socialSection).not.toContain('href: "#"')
   })
 
+  it("ships a PNG social image and PWA metadata for every public route", () => {
+    const png = readFileSync("public/og-image.png")
+    expect(png.subarray(16, 20).readUInt32BE()).toBe(1200)
+    expect(png.subarray(20, 24).readUInt32BE()).toBe(630)
+
+    const manifest = JSON.parse(
+      readFileSync("public/manifest.json", "utf8"),
+    )
+    expect(manifest.id).toBe("/")
+    expect(manifest.short_name).toBe(PWA_CONFIG.shortName)
+    expect(manifest.name).toBe(PWA_CONFIG.manifestName)
+    expect(manifest.description).toBe(PWA_CONFIG.manifestDescription)
+    expect(manifest.theme_color).toBe(PWA_CONFIG.themeColor)
+    expect(manifest.background_color).toBe(PWA_CONFIG.backgroundColor)
+    expect(manifest.screenshots).toHaveLength(1)
+    expect(manifest.screenshots[0].src).toBe(PWA_CONFIG.defaultOgImage)
+    expect(manifest.icons.every((icon: { purpose: string }) => !icon.purpose.includes("maskable"))).toBe(true)
+
+    const imagePaths = Object.values(OG_IMAGES)
+    const imageHashes = imagePaths.map((imagePath) =>
+      createHash("sha256").update(readFileSync(`public${imagePath}`)).digest("hex"),
+    )
+    expect(new Set(imageHashes).size).toBe(imagePaths.length)
+
+    for (const imagePath of imagePaths) {
+      const routePng = readFileSync(`public${imagePath}`)
+      expect(routePng.subarray(16, 20).readUInt32BE()).toBe(1200)
+      expect(routePng.subarray(20, 24).readUInt32BE()).toBe(630)
+    }
+
+    const sitemap = readFileSync("public/sitemap.xml", "utf8")
+    const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (match) => match[1],
+    )
+    expect(sitemapUrls).toEqual(SITEMAP_PATHS.map(canonicalUrl))
+    expect(readFileSync("public/robots.txt", "utf8")).toContain(
+      `Sitemap: ${SITE_URL}/sitemap.xml`,
+    )
+  })
+
   it("does not keep the competing domain or repository links in runtime sources", () => {
     const files = [
       "../../routes/__root.tsx",
@@ -84,8 +130,9 @@ describe("canonical product identity (#846)", () => {
       "../../features/landing/components/social-section.tsx",
       "../../features/changelog/components/ChangelogEntry.tsx",
       "../../features/gallery/components/gallery-page.tsx",
-      "../../../public/og-image.svg",
+      "../../../public/og-image.png",
       "../../../public/manifest.json",
+      "../../../public/sitemap.xml",
     ]
 
     for (const path of files) {

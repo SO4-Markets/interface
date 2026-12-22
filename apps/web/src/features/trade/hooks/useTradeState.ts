@@ -263,7 +263,7 @@ export function useTradeState() {
   // When index token changes, pick first available market and set default collaterals
   const setToTokenAddress = useCallback(
     (address: string) => {
-      const market = getMarketsForIndexToken(address)[0]
+      const market = getMarketsForIndexToken(address).at(0)
       if (!market) return
 
       const collaterals = { ...state.collaterals }

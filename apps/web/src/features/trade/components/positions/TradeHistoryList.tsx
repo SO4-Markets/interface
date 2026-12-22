@@ -9,6 +9,10 @@ import { useAccountFillPages } from "../../hooks/useAccountFillPages"
 import {
   DEFAULT_FILL_FILTERS,
   HISTORY_TIME_RANGE_LABEL,
+  fillFiltersAreDefault,
+  fillFiltersFromSearch,
+  fillFiltersToSearch,
+  fillsToCsv,
   filterFills,
 } from "../../lib/order-history"
 import { HistoryFilters } from "./HistoryFilters"
@@ -123,6 +127,9 @@ export function TradeHistoryList() {
         <span>
           {rows.length} executed {rows.length === 1 ? "fill" : "fills"}
         </span>
+        <Button size="xs" variant="outline" onClick={downloadCsv}>
+          Download CSV
+        </Button>
         <label className="flex items-center gap-2">
           Side
           <select

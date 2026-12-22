@@ -11,7 +11,10 @@
  *   console.log(ENV.RPC_URL)                   // RPC URL endpoint
  */
 
-import { z } from "zod"
+import zod from "zod"
+import type { infer as ZodInfer, input as ZodInput } from "zod"
+
+const z = zod
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Schema
@@ -26,7 +29,7 @@ const rawEnvSchema = z.object({
   VITE_INDEXER_GRAPHQL_URL: z.string().default(""),
 })
 
-type RawEnvKey = keyof z.input<typeof rawEnvSchema>
+type RawEnvKey = keyof ZodInput<typeof rawEnvSchema>
 
 const rawEnv: Record<RawEnvKey, string | undefined> = {
   VITE_NETWORK: import.meta.env.VITE_NETWORK,
@@ -41,7 +44,7 @@ const rawEnv: Record<RawEnvKey, string | undefined> = {
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type Network = z.infer<typeof rawEnvSchema>["VITE_NETWORK"]
+export type Network = ZodInfer<typeof rawEnvSchema>["VITE_NETWORK"]
 
 export type Env = {
   NETWORK: Network

@@ -17,12 +17,21 @@ import {
   organizationJsonLd,
   webApplicationJsonLd,
 } from "../shared/lib/structured-data"
+import { pageHead } from "../shared/lib/page-head"
+import { OG_IMAGES } from "../shared/lib/site-identity"
 
 // The landing page describes who builds the product and what it is, so the
 // Organization and WebApplication schemas live here rather than on every
 // route (issue 954).
 export const Route = createFileRoute("/")({
   head: () => ({
+    ...pageHead({
+      title: "SO4 Market",
+      description:
+        "A unified-liquidity perp DEX. Deep books, sub-second matching, and self-custodied risk.",
+      path: "/",
+      image: OG_IMAGES.home,
+    }),
     scripts: [jsonLdScript(organizationJsonLd()), jsonLdScript(webApplicationJsonLd())],
   }),
   component: LandingPage,

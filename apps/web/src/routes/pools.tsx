@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Suspense, lazy } from "react"
 import { LoadingPage } from "../shared/components/LoadingPage"
 import { pageHead } from "../shared/lib/page-head"
+import { OG_IMAGES } from "../shared/lib/site-identity"
 import { optionalSearchString } from "../shared/lib/table-sort"
 
 const PoolsPage = lazy(() =>
@@ -20,6 +21,8 @@ export const Route = createFileRoute("/pools")({
     pageHead({
       title: "Pools",
       description: "Provide liquidity to SO4 GM markets and track pool performance.",
+      path: "/pools",
+      image: OG_IMAGES.pools,
     }),
   component: () => (
     <Suspense fallback={<LoadingPage />}>

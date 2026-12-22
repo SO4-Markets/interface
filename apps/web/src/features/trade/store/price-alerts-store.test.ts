@@ -378,7 +378,7 @@ describe("price alerts hydration from storage", () => {
     vi.stubGlobal(
       "Notification",
       Object.assign(
-        function Notification(this: unknown, ...args: unknown[]) {
+        function Notification(this: unknown, ...args: Array<unknown>) {
           notify(...args)
         },
         { permission: "granted" },
