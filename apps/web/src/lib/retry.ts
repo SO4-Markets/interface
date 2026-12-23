@@ -69,16 +69,18 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       return
     }
 
-    const id = setTimeout(resolve, ms)
-
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(id)
-        reject(createAbortError())
-      },
-      { once: true },
-    )
+    let id: ReturnType<typeof setTimeout>
+    const onAbort = () => {
+      clearTimeout(id)
+      signal?.removeEventListener("abort", onAbort)
+      reject(createAbortError())
+    }
+    const finish = () => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }
+    signal?.addEventListener("abort", onAbort, { once: true })
+    id = setTimeout(finish, ms)
   })
 }
 
@@ -114,8 +116,14 @@ export async function retry<T>(
   const signal = options.signal
   const shouldRetry = options.shouldRetry ?? (() => true)
 
-  if (maxAttempts < 1) {
+  if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
     throw new RangeError(`retry: attempts must be ≥ 1, got ${maxAttempts}`)
+  }
+  if (!Number.isFinite(baseMs) || baseMs < 0) {
+    throw new RangeError(`retry: baseMs must be a nonnegative finite number, got ${baseMs}`)
+  }
+  if (!Number.isFinite(maxDelayMs) || maxDelayMs < 0) {
+    throw new RangeError(`retry: maxDelayMs must be a nonnegative finite number, got ${maxDelayMs}`)
   }
 
   let lastError: unknown

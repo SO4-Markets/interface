@@ -258,4 +258,41 @@ describe("sendAndPoll", () => {
     expect(result.hash).toBe(hash)
     expect(pollCount).toBe(3)
   })
+
+  it("rejects an already-aborted signal before submission", async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const fn = vi.fn()
+
+    await expect(
+      sendAndPoll(signedXdr, { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" })
+  })
+
+  it("aborts local polling without submitting again", async () => {
+    const hash = "abort000000000000000000000000000000000000000000000000000000"
+    let submitCount = 0
+    const controller = new AbortController()
+
+    server.use(
+      rpcHandler({
+        sendTransaction: () => {
+          submitCount++
+          return { status: "PENDING", hash }
+        },
+        getTransaction: () => ({ status: "NOT_FOUND", hash }),
+      }),
+    )
+
+    const promise = sendAndPoll(signedXdr, {
+      timeoutMs: 30_000,
+      signal: controller.signal,
+    })
+    await Promise.resolve()
+    await Promise.resolve()
+    controller.abort()
+
+    await expect(promise).rejects.toMatchObject({ name: "AbortError" })
+    expect(submitCount).toBe(1)
+  })
 })
