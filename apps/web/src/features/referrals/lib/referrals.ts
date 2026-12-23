@@ -14,6 +14,42 @@ import { submitTx } from "@/shared/hooks/useTxSubmit"
 import { queryKeys } from "@/shared/lib/query-keys"
 import { walletKit } from "@/features/wallet/lib/wallet-kit"
 
+const referralMemoryStorage = new Map<string, string>()
+
+function safeWriteStorage(key: string, value: string): void {
+  referralMemoryStorage.set(key, value)
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(key, value)
+    return
+  } catch {
+    // Fall through to sessionStorage when localStorage is blocked or full.
+  }
+  try {
+    window.sessionStorage.setItem(key, value)
+  } catch {
+    // In-memory fallback already updated above.
+  }
+}
+
+function safeReadStorage(key: string): string | null {
+  if (typeof window !== "undefined") {
+    try {
+      const value = window.localStorage.getItem(key)
+      if (value !== null) return value
+    } catch {
+      // Fall through to sessionStorage when localStorage is blocked.
+    }
+    try {
+      const value = window.sessionStorage.getItem(key)
+      if (value !== null) return value
+    } catch {
+      // Fall through to in-memory fallback.
+    }
+  }
+  return referralMemoryStorage.get(key) ?? null
+}
+
 function isValidAccount(account: string): boolean {
   return /^G[A-Z2-7]{55}$/.test(account)
 }
@@ -47,9 +83,7 @@ export async function setTraderReferralCode(account: string, code: string): Prom
       successMessage: `Referral code "${normalized}" applied`,
       successDescription: (hash) => `Tx: ${hash.slice(0, 8)}...`,
       onSuccess: async () => {
-        if (typeof window !== "undefined") {
-          localStorage.setItem(referralPromptStorageKey(account), "1")
-        }
+        safeWriteStorage(referralPromptStorageKey(account), "1")
         await invalidateReferralQueries(account)
       },
       onError: (error) => mapContractError(error) || parseSorobanError(error),
@@ -81,9 +115,7 @@ export async function createAffiliateCode(account: string, code: string): Promis
       successMessage: `Code "${normalized}" registered!`,
       successDescription: (hash) => `Tx: ${hash.slice(0, 8)}...`,
       onSuccess: async () => {
-        if (typeof window !== "undefined") {
-          localStorage.setItem(affiliateCodeStorageKey(account), normalized)
-        }
+        safeWriteStorage(affiliateCodeStorageKey(account), normalized)
         await invalidateReferralQueries(account, normalized)
       },
       onError: (error) => mapContractError(error) || parseSorobanError(error),
@@ -135,15 +167,17 @@ export function validateReferralCode(code: string): string | null {
 
 export function hasCompletedReferralPrompt(account: string): boolean {
   if (typeof window === "undefined") return true
-  return localStorage.getItem(referralPromptStorageKey(account)) === "1"
+  return safeReadStorage(referralPromptStorageKey(account)) === "1"
 }
 
 export function markReferralPromptComplete(account: string): void {
   if (typeof window === "undefined") return
-  localStorage.setItem(referralPromptStorageKey(account), "1")
+  safeWriteStorage(referralPromptStorageKey(account), "1")
 }
 
 export function readStoredAffiliateCode(account: string): string | null {
   if (typeof window === "undefined") return null
-  return localStorage.getItem(affiliateCodeStorageKey(account))
+  const raw = safeReadStorage(affiliateCodeStorageKey(account))
+  if (!raw) return null
+  return validateReferralCode(raw) === null ? raw.normalize("NFC").toUpperCase().trim() : null
 }

@@ -7,37 +7,81 @@
 
 import type { Order } from "@/lib/graphql/types"
 
+export interface ReferralVolumeResult {
+  /** Total volume in 30-decimal base units (1e30 = 1 USD, matching the indexer Order schema). */
+  totalVolume: string
+  /** True when one or more executed orders had an invalid or unparseable sizeDeltaUsd. */
+  hasIncompleteData: boolean
+  /** IDs of executed orders whose sizeDeltaUsd could not be parsed as BigInt. */
+  invalidOrderIds: Array<string>
+}
+
 /**
- * Compute total referral volume by summing order size deltas.
- * Handles empty arrays and null size deltas gracefully.
- * Uses BigInt for precision to avoid floating point errors.
+ * Compute total referral volume by summing executed order size deltas,
+ * deduplicating by order ID, and reporting malformed amounts without
+ * discarding valid rows.
  *
- * @param orders - Array of executed orders to compute volume from
- * @returns Total volume as a string in base units (e.g., "1000000" for 1 USD with 6 decimals)
+ * Time complexity: O(n) where n is orders.length.
+ * Space complexity: O(n) for the seen-IDs set.
+ *
+ * @param orders - Array of orders to compute volume from
+ * @returns Volume result with totalVolume in 30-decimal base units (1e30 = 1 USD)
  */
-export function computeReferralVolume(orders: Array<Order>): string {
+export function computeReferralVolumeDetailed(orders: Array<Order>): ReferralVolumeResult {
   if (orders.length === 0) {
-    return "0"
+    return { totalVolume: "0", hasIncompleteData: false, invalidOrderIds: [] }
   }
 
-  try {
-    let totalVolume = BigInt(0)
+  let totalVolume = BigInt(0)
+  let hasIncompleteData = false
+  const invalidOrderIds: Array<string> = []
+  const seenIds = new Set<string>()
 
-    for (const order of orders) {
-      // Only count executed orders with size delta
-      if (order.status === "executed" && order.sizeDeltaUsd) {
-        // Parse the size delta string as BigInt (assumes it's already in base units)
-        const sizeDelta = BigInt(order.sizeDeltaUsd)
-        // Take absolute value to handle both increases and decreases
-        totalVolume += sizeDelta < 0 ? -sizeDelta : sizeDelta
+  for (const order of orders) {
+    if (order.id) {
+      if (seenIds.has(order.id)) {
+        continue
       }
+      seenIds.add(order.id)
     }
 
-    return totalVolume.toString()
-  } catch (error) {
-    console.error("Error computing referral volume:", error)
-    return "0"
+    const normalizedStatus = order.status?.trim().toLowerCase()
+    if (normalizedStatus !== "executed") {
+      continue
+    }
+
+    if (!order.sizeDeltaUsd) {
+      hasIncompleteData = true
+      if (order.id) invalidOrderIds.push(order.id)
+      continue
+    }
+
+    try {
+      const sizeDelta = BigInt(order.sizeDeltaUsd)
+      // Take absolute value to handle both increases and decreases
+      totalVolume += sizeDelta < 0 ? -sizeDelta : sizeDelta
+    } catch {
+      hasIncompleteData = true
+      if (order.id) invalidOrderIds.push(order.id)
+    }
   }
+
+  return {
+    totalVolume: totalVolume.toString(),
+    hasIncompleteData,
+    invalidOrderIds,
+  }
+}
+
+/**
+ * Compute total referral volume by summing executed order size deltas.
+ * Uses BigInt for precision to avoid floating point errors.
+ *
+ * @param orders - Array of orders to compute volume from
+ * @returns Total volume as a string in 30-decimal base units (1e30 = 1 USD)
+ */
+export function computeReferralVolume(orders: Array<Order>): string {
+  return computeReferralVolumeDetailed(orders).totalVolume
 }
 
 /**

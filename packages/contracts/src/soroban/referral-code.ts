@@ -56,14 +56,54 @@ export function affiliateCodeStorageKey(account: string): string {
   return `${AFFILIATE_CODE_STORAGE_KEY}:${account}`
 }
 
-export function saveReferralCode(code: string): void {
+const memoryStorage = new Map<string, string>()
+const VALID_REFERRAL_CODE_RE = /^[A-Z0-9_]{3,20}$/
+
+export function safeWriteReferralStorage(key: string, value: string): void {
+  memoryStorage.set(key, value)
   if (typeof window === "undefined") return
-  localStorage.setItem(REFERRAL_CODE_STORAGE_KEY, code.toUpperCase().trim())
+  try {
+    window.localStorage.setItem(key, value)
+    return
+  } catch {
+    // Fall through to sessionStorage when localStorage is blocked or full.
+  }
+  try {
+    window.sessionStorage.setItem(key, value)
+  } catch {
+    // In-memory fallback already updated above.
+  }
+}
+
+export function safeReadReferralStorage(key: string): string | null {
+  if (typeof window !== "undefined") {
+    try {
+      const value = window.localStorage.getItem(key)
+      if (value !== null) return value
+    } catch {
+      // Fall through to sessionStorage when localStorage is blocked.
+    }
+    try {
+      const value = window.sessionStorage.getItem(key)
+      if (value !== null) return value
+    } catch {
+      // Fall through to in-memory fallback.
+    }
+  }
+  return memoryStorage.get(key) ?? null
+}
+
+export function saveReferralCode(code: string): void {
+  const normalized = code.normalize("NFC").toUpperCase().trim()
+  if (!VALID_REFERRAL_CODE_RE.test(normalized)) return
+  safeWriteReferralStorage(REFERRAL_CODE_STORAGE_KEY, normalized)
 }
 
 export function readStoredReferralCode(): string | null {
-  if (typeof window === "undefined") return null
-  return localStorage.getItem(REFERRAL_CODE_STORAGE_KEY)
+  const raw = safeReadReferralStorage(REFERRAL_CODE_STORAGE_KEY)
+  if (!raw) return null
+  const normalized = raw.normalize("NFC").toUpperCase().trim()
+  return VALID_REFERRAL_CODE_RE.test(normalized) ? normalized : null
 }
 
 export function referralPromptStorageKey(account: string): string {

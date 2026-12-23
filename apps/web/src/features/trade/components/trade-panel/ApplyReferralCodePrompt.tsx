@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -21,6 +21,15 @@ export function ApplyReferralCodePrompt({ account }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const activeAccountRef = useRef(account)
+  activeAccountRef.current = account
+
+  useEffect(() => {
+    setCode(readStoredReferralCode() ?? "")
+    setError(null)
+    setPending(false)
+    setDismissed(false)
+  }, [account])
 
   const { data: existingCode, isLoading } = useQuery({
     queryKey: queryKeys.referrals.traderCode(account),
@@ -33,6 +42,9 @@ export function ApplyReferralCodePrompt({ account }: Props) {
   if (existingCode || hasCompletedReferralPrompt(account)) return null
 
   async function handleApply() {
+    const targetAccount = account
+    if (!targetAccount) return
+
     const err = validateReferralCode(code)
     if (err) {
       setError(err)
@@ -42,15 +54,21 @@ export function ApplyReferralCodePrompt({ account }: Props) {
     setError(null)
     setPending(true)
     try {
-      await applyReferralCode(account as string, code.toUpperCase().trim())
-      markReferralPromptComplete(account as string)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.referrals.code(account) })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.referrals.traderCode(account) })
-      setDismissed(true)
+      await applyReferralCode(targetAccount, code.toUpperCase().trim())
+      markReferralPromptComplete(targetAccount)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.referrals.code(targetAccount) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.referrals.traderCode(targetAccount) })
+      if (activeAccountRef.current === targetAccount) {
+        setDismissed(true)
+      }
     } catch (applyError) {
-      setError(applyError instanceof Error ? applyError.message : "Failed to apply code")
+      if (activeAccountRef.current === targetAccount) {
+        setError(applyError instanceof Error ? applyError.message : "Failed to apply code")
+      }
     } finally {
-      setPending(false)
+      if (activeAccountRef.current === targetAccount) {
+        setPending(false)
+      }
     }
   }
 
