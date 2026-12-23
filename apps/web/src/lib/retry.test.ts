@@ -147,6 +147,37 @@ describe("exhausted retries", () => {
     await expect(retry(fn, { attempts: 0 })).rejects.toThrow(RangeError)
     expect(fn).not.toHaveBeenCalled()
   })
+
+  it.each([1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid attempts=%s before calling fn",
+    async (attempts) => {
+      const fn = vi.fn()
+      await expect(retry(fn, { attempts })).rejects.toThrow(RangeError)
+      expect(fn).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    ["baseMs", { baseMs: Number.NaN }],
+    ["baseMs", { baseMs: Number.POSITIVE_INFINITY }],
+    ["baseMs", { baseMs: -1 }],
+    ["maxDelayMs", { maxDelayMs: Number.NaN }],
+    ["maxDelayMs", { maxDelayMs: Number.POSITIVE_INFINITY }],
+    ["maxDelayMs", { maxDelayMs: -1 }],
+  ])("rejects invalid %s before calling fn", async (_name, options) => {
+    const fn = vi.fn()
+    await expect(retry(fn, options)).rejects.toThrow(RangeError)
+    expect(fn).not.toHaveBeenCalled()
+  })
+
+  it("allows zero delays", async () => {
+    const fn = vi.fn()
+      .mockRejectedValueOnce(new Error("retry"))
+      .mockResolvedValue("ok")
+
+    const result = await driveRetry(retry(fn, { attempts: 2, baseMs: 0, maxDelayMs: 0 }))
+    expect(result).toMatchObject({ value: "ok", attempts: 2 })
+  })
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
