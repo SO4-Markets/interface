@@ -46,24 +46,28 @@ export type ContractEventsPage = {
   latestLedger: number
 }
 
-export type QueryContractEventsOptions = {
+type QueryContractEventsBaseOptions = {
   /** Contract ID (C... address) to filter by. */
   contractId: string
   /** Topic filters (array of ScVal arrays encoded as base64 XDR strings). */
   topicFilters?: Array<Array<string>>
-  /**
-   * Ledger range mode: start from this ledger.
-   * Mutually exclusive with `cursor`.
-   */
-  startLedger?: number
-  /**
-   * Cursor pagination mode: continue from a previous page's cursor.
-   * Mutually exclusive with `startLedger`.
-   */
-  cursor?: string
   /** Max events to return (default: 20). */
   limit?: number
 }
+
+export type QueryContractEventsOptions = QueryContractEventsBaseOptions &
+  (
+    | {
+        /** Ledger range mode: start from this ledger. */
+        startLedger?: number
+        cursor?: never
+      }
+    | {
+        /** Cursor pagination mode: continue from a previous page's cursor. */
+        cursor: string
+        startLedger?: never
+      }
+  )
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -114,7 +118,33 @@ function toContractEvent(raw: StellarRpc.Api.EventResponse): ContractEvent {
 export async function queryContractEvents(
   options: QueryContractEventsOptions,
 ): Promise<ContractEventsPage> {
+  const untyped = options as QueryContractEventsOptions & {
+    startLedger?: unknown
+    cursor?: unknown
+  }
+  if (
+    untyped.startLedger !== undefined &&
+    untyped.cursor !== undefined
+  ) {
+    throw new Error("cursor and startLedger are mutually exclusive")
+  }
+  if (untyped.cursor !== undefined) {
+    if (typeof untyped.cursor !== "string" || untyped.cursor.length === 0) {
+      throw new Error("cursor must be a non-empty string")
+    }
+  }
+  if (
+    untyped.startLedger !== undefined &&
+    (typeof untyped.startLedger !== "number" ||
+      !Number.isSafeInteger(untyped.startLedger) ||
+      untyped.startLedger < 1)
+  ) {
+    throw new Error("startLedger must be a positive integer")
+  }
   const limit = options.limit ?? 20
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    throw new Error("limit must be an integer between 1 and 1000")
+  }
 
   const filter: StellarRpc.Api.EventFilter = {
     type: "contract",
@@ -122,7 +152,7 @@ export async function queryContractEvents(
     ...(options.topicFilters ? { topics: options.topicFilters } : {}),
   }
 
-  const request: StellarRpc.Api.GetEventsRequest = options.cursor
+  const request: StellarRpc.Api.GetEventsRequest = options.cursor !== undefined
     ? { filters: [filter], cursor: options.cursor, limit }
     : { filters: [filter], startLedger: options.startLedger ?? 1, limit }
 

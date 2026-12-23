@@ -30,6 +30,19 @@ export type ReferralCodeStats = {
   tier: TierLevel
 }
 
+export type ReferralStorageReadErrorKind = "transport" | "decode" | "missing-return"
+
+export class ReferralStorageReadError extends Error {
+  constructor(
+    readonly kind: ReferralStorageReadErrorKind,
+    message: string,
+    readonly cause?: unknown,
+  ) {
+    super(message)
+    this.name = "ReferralStorageReadError"
+  }
+}
+
 export type TraderRebateInfo = {
   claimableRebateUsd: number
   totalDiscountUsd: number
@@ -147,7 +160,7 @@ export class ReferralStorageClient implements ReferralStorageBinding {
       [codeVal],
       (value) => {
         if (!value || typeof value !== "object") {
-          return defaultStats()
+          throw new Error("Referral stats return value must be an object")
         }
         const row = value as Record<string, unknown>
         const tierRaw = row.tier ?? row.tier_level ?? 1
@@ -171,7 +184,7 @@ export class ReferralStorageClient implements ReferralStorageBinding {
       [accountVal],
       (value) => {
         if (!value || typeof value !== "object") {
-          return { claimableRebateUsd: 0, totalDiscountUsd: 0 }
+          throw new Error("Trader rebate return value must be an object")
         }
         const row = value as Record<string, unknown>
         return {
@@ -231,18 +244,39 @@ export class ReferralStorageClient implements ReferralStorageBinding {
       .setTimeout(30)
       .build()
 
+    let simulation: rpc.Api.SimulateTransactionResponse
     try {
-      const simulation = await this.server.simulateTransaction(tx)
-      if (!rpc.Api.isSimulationSuccess(simulation)) {
-        return fallback
-      }
+      simulation = await this.server.simulateTransaction(tx)
+    } catch (error) {
+      throw new ReferralStorageReadError(
+        "transport",
+        `Unable to simulate ${method}: ${error instanceof Error ? error.message : String(error)}`,
+        error,
+      )
+    }
+    if (!rpc.Api.isSimulationSuccess(simulation)) {
+      throw new ReferralStorageReadError(
+        "transport",
+        `Unable to simulate ${method}: ${rpc.Api.isSimulationError(simulation) ? simulation.error : "simulation failed"}`,
+      )
+    }
 
-      const retval = simulation.result?.retval
-      if (!retval) return fallback
+    const retval = simulation.result?.retval
+    if (!retval) {
+      throw new ReferralStorageReadError(
+        "missing-return",
+        `Simulation for ${method} returned no contract value`,
+      )
+    }
 
+    try {
       return decode(scValToNative(retval))
-    } catch {
-      return fallback
+    } catch (error) {
+      throw new ReferralStorageReadError(
+        "decode",
+        `Unable to decode ${method} return value`,
+        error,
+      )
     }
   }
 

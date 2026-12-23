@@ -47,6 +47,8 @@ export {
   type ReferralCodeStats,
   type ReferralInfo,
   type ReferralStorageBinding,
+  ReferralStorageReadError,
+  type ReferralStorageReadErrorKind,
   type TierLevel,
   type TraderRebateInfo,
 } from "./clients/referral-storage"

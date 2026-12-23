@@ -1,11 +1,30 @@
 import { xdr } from "@stellar/stellar-sdk/minimal"
 
 const CODE_LENGTH = 32
+const SUPPORTED_CODE_LENGTH = { min: 3, max: 20 } as const
+
+export function normalizeReferralCode(code: string): string {
+  const normalized = code.normalize("NFC").toUpperCase().trim()
+  if (normalized.length < SUPPORTED_CODE_LENGTH.min) {
+    throw new Error("Referral code must contain at least 3 characters")
+  }
+  if (normalized.length > SUPPORTED_CODE_LENGTH.max) {
+    throw new Error("Referral code must contain at most 20 characters")
+  }
+  if (!/^[A-Z0-9_]+$/.test(normalized)) {
+    throw new Error("Referral codes may only contain letters, numbers, and underscores")
+  }
+  return normalized
+}
 
 export function referralCodeToScVal(code: string): xdr.ScVal {
-  const normalized = code.toUpperCase().trim()
+  const normalized = normalizeReferralCode(code)
+  const encoded = Buffer.from(normalized, "utf8")
+  if (encoded.length > CODE_LENGTH) {
+    throw new Error("Normalized referral code exceeds the 32-byte contract buffer")
+  }
   const bytes = Buffer.alloc(CODE_LENGTH, 0)
-  Buffer.from(normalized, "utf8").copy(bytes, 0, 0, Math.min(CODE_LENGTH, normalized.length))
+  encoded.copy(bytes)
   return xdr.ScVal.scvBytes(bytes)
 }
 
