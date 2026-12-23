@@ -35,7 +35,7 @@ export async function setTraderReferralCode(account: string, code: string): Prom
     throw new Error("Connect your wallet before applying a referral code.")
   }
 
-  const normalized = code.toUpperCase().trim()
+  const normalized = code.normalize("NFC").toUpperCase().trim()
 
   return submitTx(
     async () => {
@@ -65,7 +65,7 @@ export async function createAffiliateCode(account: string, code: string): Promis
     throw new Error("Connect your wallet before creating a referral code.")
   }
 
-  const normalized = code.toUpperCase().trim()
+  const normalized = code.normalize("NFC").toUpperCase().trim()
   const validationError = validateReferralCode(code)
   if (validationError) {
     throw new Error(validationError)
@@ -125,7 +125,7 @@ export async function claimDistribution(account: string, epochId: string): Promi
 }
 
 export function validateReferralCode(code: string): string | null {
-  const upper = code.toUpperCase().trim()
+  const upper = code.normalize("NFC").toUpperCase().trim()
   if (!upper) return "Code is required"
   if (upper.length < 3) return "Minimum 3 characters"
   if (upper.length > 20) return "Maximum 20 characters"

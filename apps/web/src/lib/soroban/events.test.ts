@@ -327,3 +327,51 @@ describe("queryContractEvents – empty result", () => {
     expect(page.events).toHaveLength(0)
   })
 })
+
+describe("queryContractEvents – request validation", () => {
+  it("rejects ambiguous cursor and ledger modes before RPC", async () => {
+    await expect(
+      queryContractEvents({
+        contractId: CONTRACT_ID,
+        cursor: "opaque-cursor",
+        startLedger: 10,
+      } as never),
+    ).rejects.toThrow(/mutually exclusive/)
+  })
+
+  it("rejects invalid page sizes before RPC", async () => {
+    await expect(
+      queryContractEvents({ contractId: CONTRACT_ID, startLedger: 1, limit: 0 }),
+    ).rejects.toThrow(/limit/)
+    await expect(
+      queryContractEvents({ contractId: CONTRACT_ID, startLedger: 1, limit: 1001 }),
+    ).rejects.toThrow(/limit/)
+  })
+
+  it("preserves topic filters and default limit", async () => {
+    let capturedParams: unknown
+    server.use(
+      getEventsHandler(makeRpcEventsResponse([]), (params) => {
+        capturedParams = params
+      }),
+    )
+
+    await queryContractEvents({
+      contractId: CONTRACT_ID,
+      startLedger: 1,
+      topicFilters: [[SYMBOL_TRANSFER_XDR]],
+    })
+
+    expect(capturedParams).toMatchObject({
+      filters: [
+        {
+          type: "contract",
+          contractIds: [CONTRACT_ID],
+          topics: [[SYMBOL_TRANSFER_XDR]],
+        },
+      ],
+      startLedger: 1,
+      limit: 20,
+    })
+  })
+})

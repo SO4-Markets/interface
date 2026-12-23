@@ -3,22 +3,27 @@ import { expectTypeOf } from "vitest"
 import { referralCodeToScVal, scValToReferralCode } from "./referral-code"
 
 describe("referralCodeToScVal validation", () => {
-  it("handles empty string without throwing", () => {
-    const scVal = referralCodeToScVal("")
-    expect(scVal.bytes()).toEqual(Buffer.alloc(32, 0))
+  it("rejects empty string", () => {
+    expect(() => referralCodeToScVal("")).toThrow(/at least 3/)
   })
 
-  it("trims whitespace and produces empty bytes", () => {
-    const scVal = referralCodeToScVal("   ")
-    expect(scVal.bytes()).toEqual(Buffer.alloc(32, 0))
+  it("trims whitespace and validates the normalized code", () => {
+    expect(() => referralCodeToScVal("   ")).toThrow(/at least 3/)
   })
 
-  it("truncates to 32 bytes for oversized input", () => {
-    const code = "X".repeat(100)
-    const scVal = referralCodeToScVal(code)
-    const bytes = scVal.bytes()
-    expect(bytes.length).toBe(32)
-    expect(bytes.every((b: number) => b === 0x58)).toBe(true)
+  it("rejects oversized input instead of truncating", () => {
+    expect(() => referralCodeToScVal("X".repeat(100))).toThrow(/at most 20/)
+  })
+
+  it("rejects unsupported characters and non-ASCII input", () => {
+    expect(() => referralCodeToScVal("BAD-CODE")).toThrow(/only contain/)
+    expect(() => referralCodeToScVal("CAFÉ")).toThrow(/only contain/)
+  })
+
+  it("normalizes supported codes and retains 32-byte zero padding", () => {
+    const scVal = referralCodeToScVal("  abc_123  ")
+    expect(scVal.bytes().subarray(0, 7)).toEqual(Buffer.from("ABC_123"))
+    expect(scVal.bytes().subarray(7)).toEqual(Buffer.alloc(25, 0))
   })
 })
 

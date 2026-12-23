@@ -51,5 +51,6 @@ export function useReferralStats(code: string | null) {
     },
     enabled: !!code,
     staleTime: 60_000,
+    retry: 2,
   })
 }

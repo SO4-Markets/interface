@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { xdr } from "@stellar/stellar-sdk/minimal"
+import { scValToNative, xdr } from "@stellar/stellar-sdk/minimal"
 import { i128ToScVal } from "../scval"
 import fixture from "./i128-scval.json"
 
@@ -115,6 +115,30 @@ describe("i128ToScVal negative value fixtures", () => {
     const parts = scVal.i128()
     expect(parts.hi().toString()).toBe("-2")
     expect(parts.lo().toString()).toBe("18446744073709551615")
+  })
+})
+
+describe("i128ToScVal signed boundaries", () => {
+  const values = [
+    -(1n << 127n),
+    -(1n << 127n) + 1n,
+    -(1n << 64n) - 1n,
+    -(1n << 64n),
+    -1n,
+    0n,
+    1n,
+    (1n << 64n) - 1n,
+    1n << 64n,
+    (1n << 127n) - 1n,
+  ]
+
+  it.each(values)("round-trips %s through SDK decoding", (value) => {
+    expect(scValToNative(i128ToScVal(value))).toBe(value)
+  })
+
+  it("rejects both sides outside the signed i128 range", () => {
+    expect(() => i128ToScVal(-(1n << 127n) - 1n)).toThrow(RangeError)
+    expect(() => i128ToScVal(1n << 127n)).toThrow(RangeError)
   })
 })
 
