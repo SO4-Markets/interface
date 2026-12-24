@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pools: balance history table driven by the selected GM market and time range (`Total`, `7D`, `30D`, `90D`), with explicit empty, limited-coverage, and indexer-disabled states. ([#1189](https://github.com/SO4-Markets/interface/issues/1189)) <!-- so4: area=pools -->
+
 ### Changed
 
 ### Deprecated
@@ -17,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Faucet: cooldown error toasts now detect nested/structured `ClaimTooSoon` errors and name the affected token(s) for single and bulk claims. ([#1186](https://github.com/SO4-Markets/interface/issues/1186)) <!-- so4: area=faucet -->
+- Pools: GM pools table renders live read-only values from shared queries with per-field `Unavailable` states instead of permanent `...` placeholders. ([#1187](https://github.com/SO4-Markets/interface/issues/1187)) <!-- so4: area=pools -->
+- Pools: header Total pool TVL now aggregates unique configured GM markets from shared query results, labeling partial coverage and showing `Unavailable` instead of `$0` when reads fail. ([#1188](https://github.com/SO4-Markets/interface/issues/1188)) <!-- so4: area=pools -->
 - Price alerts: damaged or hand-edited browser storage no longer breaks the alerts list. Invalid records (null entries, string or non-positive thresholds, duplicate ids) are dropped on load and valid alerts keep their fired and enabled state. ([#1154](https://github.com/SO4-Markets/interface/issues/1154)) <!-- so4: area=trade -->
 
 ### Security

@@ -165,7 +165,7 @@ describe("FaucetPage — cooldown failure flow (#217)", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Cooldown active — please wait before claiming again.",
+        "Cooldown active for TUSDC — please wait before claiming again.",
         expect.any(Object),
       ),
     )
@@ -185,7 +185,7 @@ describe("FaucetPage — cooldown failure flow (#217)", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Cooldown active — please wait before claiming again.",
+        "Cooldown active for TUSDC, TWBTC, TETH, TXLM — please wait before claiming again.",
         expect.any(Object),
       ),
     )
